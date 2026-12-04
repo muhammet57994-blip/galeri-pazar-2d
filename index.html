@@ -3,12 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Galeri & Pazar 2D Online (v1.3)</title>
+<title>Galeri & Pazar 2D Online (v1.9)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; background: #0e131a; color: #eef2f6;
+    margin: 0;
+    background: radial-gradient(circle at 20% 0%, #172234 0%, #0b1018 65%, #070a0f 100%);
+    color: #eef2f6;
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     width: 100vw; height: 100vh; overflow: hidden;
     display: flex; flex-direction: column;
@@ -23,88 +25,161 @@
   }
 
   #top-bar {
-    height: 48px; background: #161e29; border-bottom: 1px solid #283548;
+    min-height: 52px;
+    background: linear-gradient(180deg, rgba(25, 35, 50, 0.96) 0%, rgba(16, 23, 34, 0.96) 100%);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    backdrop-filter: blur(8px);
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px; gap: 8px; font-size: 12px; flex-shrink: 0;
+    padding: 6px 12px; gap: 8px; font-size: 12px; flex-shrink: 0; flex-wrap: wrap;
   }
-  .stat-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .stat-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .pill {
-    background: #1f2b3b; border: 1px solid #32445c; padding: 4px 8px;
+    background: rgba(31, 43, 59, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    padding: 4px 9px;
     border-radius: 999px; font-weight: 600; white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
   }
-  .pill.money { color: #4ade80; }
-  .pill.tax { color: #f87171; }
-  .pill.lvl { color: #60a5fa; }
-  .pill.inst { color: #c084fc; }
+  .pill.money { color: #4ade80; border-color: rgba(74, 222, 128, 0.28); }
+  .pill.tax { color: #f87171; border-color: rgba(248, 113, 113, 0.28); }
+  .pill.lvl { color: #60a5fa; border-color: rgba(96, 165, 250, 0.28); }
+  .pill.inst { color: #c084fc; border-color: rgba(192, 132, 252, 0.28); }
+  .pill.clock { color: #38bdf8; border-color: rgba(56, 189, 248, 0.32); font-variant-numeric: tabular-nums; }
   .pill.online { color: #fbbf24; }
   .pill.online.connected { color: #4ade80; }
 
-  button {
-    background: #2563eb; color: #fff; border: none; border-radius: 8px;
-    padding: 6px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
-    min-height: 32px; transition: transform 0.08s, opacity 0.15s;
+  .time-wrap {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(15, 23, 34, 0.85); border: 1px solid rgba(148, 163, 184, 0.18);
+    padding: 3px 7px; border-radius: 999px;
   }
+  .day-meter {
+    width: 56px; height: 6px; background: rgba(51, 65, 85, 0.75);
+    border-radius: 999px; overflow: hidden;
+  }
+  .day-meter-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #4ade80);
+    transition: width 0.2s linear;
+  }
+  .speed-btn {
+    padding: 3px 7px; min-height: 24px; font-size: 10px; border-radius: 6px;
+    background: #1e293b; border: 1px solid #334155; color: #94a3b8;
+  }
+  .speed-btn.active {
+    background: #2563eb; border-color: #60a5fa; color: #fff;
+  }
+
+  button {
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    color: #fff; border: none; border-radius: 8px;
+    padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+    min-height: 32px; transition: transform 0.08s, opacity 0.15s, filter 0.15s;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+  button:hover { filter: brightness(1.07); }
   button:active { transform: scale(0.97); }
-  button.secondary { background: #263244; border: 1px solid #3c4e68; }
-  button.success { background: #16a34a; }
-  button.warn { background: #d97706; }
-  button.purple { background: #7c3aed; }
-  button.teal { background: #0d9488; }
+  button.secondary { background: linear-gradient(180deg, #2b384d 0%, #1e293b 100%); border: 1px solid #3f526e; }
+  button.success { background: linear-gradient(180deg, #22c55e 0%, #15803d 100%); }
+  button.warn { background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); }
+  button.purple { background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%); }
+  button.teal { background: linear-gradient(180deg, #14b8a6 0%, #0f766e 100%); }
+  button.sky { background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%); }
+  button.gmail { background: linear-gradient(180deg, #ea4335 0%, #b91c1c 100%); }
   button.fav-btn { background: #222e40; border: 1px solid #3a4c66; color: #cbd5e1; }
   button.fav-btn.active { background: #3b2f13; border-color: #fbbf24; color: #fbbf24; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
 
   #main-body { flex: 1; display: flex; min-height: 0; overflow: hidden; }
   #gallery-pane {
-    flex: 1.15; position: relative; background: #111822;
-    border-right: 1px solid #283548; display: flex; flex-direction: column;
+    flex: 1.18; position: relative;
+    background: #0c121b;
+    border-right: 1px solid rgba(148, 163, 184, 0.14);
+    display: flex; flex-direction: column;
   }
-  #gameCanvas { width: 100%; height: 100%; display: block; }
+  #gameCanvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #gameCanvas.dragging { cursor: grabbing; }
   .canvas-overlay {
     position: absolute; top: 8px; left: 8px; right: 8px;
-    display: flex; justify-content: space-between; pointer-events: none; gap: 6px;
+    display: flex; justify-content: space-between; pointer-events: none; gap: 6px; flex-wrap: wrap;
   }
   .tag {
-    background: rgba(14, 19, 26, 0.85); border: 1px solid #334155;
-    padding: 4px 9px; border-radius: 6px; font-size: 11px; color: #cbd5e1;
+    background: rgba(12, 18, 27, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    backdrop-filter: blur(6px);
+    padding: 4px 10px; border-radius: 7px; font-size: 11px; color: #e2e8f0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   }
 
   #right-pane {
-    flex: 1; display: flex; flex-direction: column; background: #141c27; min-width: 340px;
+    flex: 1; display: flex; flex-direction: column;
+    background: rgba(18, 25, 36, 0.92); min-width: 345px;
   }
-  #tabs { display: flex; background: #1b2533; border-bottom: 1px solid #283548; flex-shrink: 0; }
+  #tabs {
+    display: flex;
+    background: rgba(23, 32, 46, 0.95);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    flex-shrink: 0;
+  }
   .tab-btn {
     flex: 1; border-radius: 0; background: transparent; color: #94a3b8;
-    border-bottom: 2px solid transparent; padding: 10px 6px; font-size: 12px;
+    border-bottom: 2px solid transparent; padding: 10px 4px; font-size: 11px;
+    box-shadow: none;
   }
-  .tab-btn.active { color: #fff; background: #141c27; border-bottom-color: #3b82f6; }
+  .tab-btn.active {
+    color: #fff;
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.14) 0%, rgba(20, 28, 39, 0) 100%);
+    border-bottom-color: #3b82f6;
+  }
   #tab-content {
     flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;
   }
+  .section-header-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(24, 34, 48, 0.85); border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px; padding: 8px 10px;
+  }
   .filter-bar {
-    background: #182230; border: 1px solid #2a394e; border-radius: 10px;
-    padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    background: rgba(24, 34, 48, 0.85); border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
   }
   .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
   .filter-row > * { flex: 1; min-width: 115px; }
 
   @keyframes newBidPulse {
     0% { box-shadow: 0 0 0 2px #fbbf24, 0 0 16px rgba(251, 191, 36, 0.55); background: #2a2414; }
-    100% { box-shadow: none; background: #1c2636; }
+    100% { box-shadow: none; background: rgba(28, 38, 54, 0.92); }
   }
   .card {
-    background: #1c2636; border: 1px solid #2d3c52; border-radius: 10px;
+    background: rgba(28, 38, 54, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px;
     padding: 9px 11px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
   }
   .card.bid-alert {
     animation: newBidPulse 2.4s ease-out;
     border-color: #fbbf24;
   }
+  .rank-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 24px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #38bdf8; font-weight: 800; font-size: 11px; margin-right: 6px;
+  }
+  .rank-badge.top1 { background: rgba(251, 191, 36, 0.22); border-color: #fbbf24; color: #fbbf24; }
   .card-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
   .card-title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card-sub { font-size: 11px; color: #94a3b8; }
+  .cond-good { color: #4ade80; font-weight: 700; }
+  .cond-mid { color: #fbbf24; font-weight: 700; }
+  .cond-bad { color: #f87171; font-weight: 700; }
+  .shine-tag { color: #fde047; font-weight: 700; }
+  .clean-tag { color: #38bdf8; font-weight: 700; }
+  .dirty-tag { color: #d97706; font-weight: 700; }
   .bid-badge { color: #fbbf24; font-weight: 600; }
   .trade-badge { color: #c084fc; font-weight: 600; }
+  .bot-badge { color: #38bdf8; font-weight: 600; }
   .timer-badge { color: #38bdf8; font-weight: 700; font-variant-numeric: tabular-nums; }
   .timer-badge.urgent { color: #f87171; }
   .recent-bids {
@@ -113,11 +188,13 @@
     font-size: 10px; color: #cbd5e1; display: flex; flex-direction: column; gap: 2px;
   }
   .recent-bids-title { color: #94a3b8; font-weight: 700; }
-  .card-actions { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; max-width: 225px; }
-  .inline-controls { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+  .card-actions { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; max-width: 245px; }
+  .inline-controls { display: flex; gap: 5px; margin-top: 4px; flex-wrap: wrap; align-items: center; }
 
   #chat-bar {
-    height: 42px; background: #161e29; border-top: 1px solid #283548;
+    height: 42px;
+    background: rgba(18, 25, 37, 0.96);
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
     display: flex; align-items: center; padding: 0 10px; gap: 8px; flex-shrink: 0;
   }
   #last-msg {
@@ -150,12 +227,17 @@
   .modal-backdrop.open { display: flex; }
   .modal-box {
     background: #161f2c; border: 1px solid #33455e; border-radius: 12px;
-    padding: 16px; width: 100%; max-width: 450px; display: flex; flex-direction: column; gap: 10px;
+    padding: 16px; width: 100%; max-width: 485px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
   }
   .modal-box label { font-size: 11px; color: #94a3b8; display: flex; flex-direction: column; gap: 4px; }
+  .detail-box {
+    background: #101722; border: 1px solid #28364a; border-radius: 8px;
+    padding: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px;
+  }
 
   #toast {
-    position: fixed; top: 56px; right: 14px; background: #1e293b; border: 1px solid #fbbf24;
+    position: fixed; top: 58px; right: 14px; background: #1e293b; border: 1px solid #fbbf24;
     color: #fef08a; padding: 8px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
     z-index: 200; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
   }
@@ -171,11 +253,18 @@
     <span class="pill money" id="ui-money">25.000 ₺</span>
     <span class="pill inst" id="ui-inst">Taksit: 0 ₺/gün</span>
     <span class="pill tax" id="ui-tax">Vergi: 0 ₺</span>
+    <div class="time-wrap" title="Canlı Zaman Akışı">
+      <span class="pill clock" id="ui-clock">Gün 1 • 08:00</span>
+      <div class="day-meter"><div class="day-meter-fill" id="ui-day-progress"></div></div>
+      <button class="speed-btn" id="spd-0" onclick="setTimeSpeed(0)">0x</button>
+      <button class="speed-btn active" id="spd-1" onclick="setTimeSpeed(1)">1x</button>
+      <button class="speed-btn" id="spd-3" onclick="setTimeSpeed(3)">3x</button>
+    </div>
   </div>
   <div class="stat-group">
     <button class="secondary" id="btn-sound" onclick="toggleSound()">Ses: Açık</button>
     <button class="warn" onclick="payTax()">Vergi Öde</button>
-    <button class="secondary" onclick="openNetModal()">Online Ayar</button>
+    <button class="secondary" onclick="openNetModal()">Online / Gmail</button>
     <button class="secondary" onclick="nextDay()">Yeni Gün</button>
   </div>
 </div>
@@ -184,7 +273,7 @@
   <div id="gallery-pane">
     <div class="canvas-overlay">
       <span class="tag" id="gallery-status-tag">Galeri: Yok</span>
-      <span class="tag" id="day-tag">Gün: 1</span>
+      <span class="tag" id="day-tag">Gün: 1 • 08:00</span>
     </div>
     <canvas id="gameCanvas"></canvas>
   </div>
@@ -193,6 +282,7 @@
     <div id="tabs">
       <button class="tab-btn active" data-tab="market" onclick="setTab('market')">Canlı Pazar</button>
       <button class="tab-btn" data-tab="gallery" onclick="setTab('gallery')">Galerim</button>
+      <button class="tab-btn" data-tab="leaderboard" onclick="setTab('leaderboard')">Zenginlik</button>
       <button class="tab-btn" data-tab="rentshare" onclick="setTab('rentshare')">Ortak & Kira</button>
       <button class="tab-btn" data-tab="social" onclick="setTab('social')">Arkadaşlar</button>
     </div>
@@ -202,7 +292,7 @@
 
 <div id="chat-bar">
   <button class="secondary" onclick="toggleChat()">Sohbet</button>
-  <div id="last-msg">Sistem: v1.3 Anonymous Auth kimlik doğrulaması aktif.</div>
+  <div id="last-msg">Sistem: v1.9 vitrin kirlenme/parlaklık durumu ve yıkama/cilalama bakımı aktif.</div>
 </div>
 
 <div id="chat-drawer">
@@ -214,6 +304,58 @@
   <div id="chat-input-row">
     <input id="chat-input" placeholder="Mesaj yaz..." onkeydown="if(event.key==='Enter') sendChat()">
     <button onclick="sendChat()">Gönder</button>
+  </div>
+</div>
+
+<div id="create-listing-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <strong style="font-size:14px;">Canlı Pazara Yeni Araç İlanı Aç</strong>
+    <label>İlan Kaynağı
+      <select id="new-listing-source" onchange="onNewListingSourceChange()">
+        <option value="inventory">Envanterimdeki Araçtan İlan Aç</option>
+        <option value="catalog">Model Kataloğundan Araç Tedarik Et & İlanla</option>
+      </select>
+    </label>
+    <div id="listing-inv-wrap">
+      <label>Envanter Aracı
+        <select id="new-listing-inv-select" onchange="onNewListingSourceChange()"></select>
+      </label>
+    </div>
+    <div id="listing-cat-wrap" style="display:none;">
+      <label>Katalog Modeli
+        <select id="new-listing-cat-select" onchange="onNewListingSourceChange()">
+          <option value="2021 Şehir Hatchback|11000|#38bdf8">2021 Şehir Hatchback (11.000 ₺)</option>
+          <option value="2022 Kompakt Sedan|15000|#f59e0b">2022 Kompakt Sedan (15.000 ₺)</option>
+          <option value="2023 Elektrikli SUV|23000|#34d399">2023 Elektrikli SUV (23.000 ₺)</option>
+          <option value="2020 Kasa Minivan|13500|#f472b6">2020 Kasa Minivan (13.500 ₺)</option>
+          <option value="2022 Spor Coupe|28000|#a78bfa">2022 Spor Coupe (28.000 ₺)</option>
+          <option value="2019 Ticari Panelvan|10500|#fb7185">2019 Ticari Panelvan (10.500 ₺)</option>
+          <option value="2023 Hibrit Station Wagon|19500|#2dd4bf">2023 Hibrit Station Wagon (19.500 ₺)</option>
+          <option value="2024 Performans Hatchback|25500|#f97316">2024 Performans Hatchback (25.500 ₺)</option>
+          <option value="2021 Arazi Pikabı|26500|#84cc16">2021 Arazi Pikabı (26.500 ₺)</option>
+          <option value="2023 Şehir Roadster|31000|#ec4899">2023 Şehir Roadster (31.000 ₺)</option>
+        </select>
+      </label>
+    </div>
+    <div class="card-sub" id="new-listing-meta"></div>
+    <label>Hemen Al Satış Fiyatı (₺)
+      <input id="new-listing-sale" type="number" step="500" min="500">
+    </label>
+    <label>Açık Artırma Açılış Fiyatı (₺)
+      <input id="new-listing-auction" type="number" step="500" min="500">
+    </label>
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+      <button class="secondary" onclick="closeCreateListingModal()">İptal</button>
+      <button class="success" onclick="confirmCreateListing()">İlanı Yayınla</button>
+    </div>
+  </div>
+</div>
+
+<div id="car-detail-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <strong style="font-size:14px;" id="car-detail-title">Vitrin Araç Detayı</strong>
+    <div class="detail-box" id="car-detail-body"></div>
+    <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; margin-top:4px;" id="car-detail-actions"></div>
   </div>
 </div>
 
@@ -261,12 +403,16 @@
         <option value="2020 Kasa Minivan|13500|#f472b6">2020 Kasa Minivan (13.500 ₺)</option>
         <option value="2022 Spor Coupe|28000|#a78bfa">2022 Spor Coupe (28.000 ₺)</option>
         <option value="2019 Ticari Panelvan|10500|#fb7185">2019 Ticari Panelvan (10.500 ₺)</option>
+        <option value="2023 Hibrit Station Wagon|19500|#2dd4bf">2023 Hibrit Station Wagon (19.500 ₺)</option>
+        <option value="2024 Performans Hatchback|25500|#f97316">2024 Performans Hatchback (25.500 ₺)</option>
+        <option value="2021 Arazi Pikabı|26500|#84cc16">2021 Arazi Pikabı (26.500 ₺)</option>
+        <option value="2023 Şehir Roadster|31000|#ec4899">2023 Şehir Roadster (31.000 ₺)</option>
       </select>
     </label>
     <label>Özel Araç Adı (İsteğe Bağlı)
       <input id="car-custom-name" placeholder="Boş bırakılırsa seçilen model adı kullanılır">
     </label>
-    <label>Araç Değeri / Tedarik Bedeli (₺)
+    <label>Taban Araç Değeri / Tedarik Bedeli (₺)
       <input id="car-value-input" type="number" step="500" min="1000" value="11000">
     </label>
     <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
@@ -309,9 +455,12 @@
 
 <div id="net-modal" class="modal-backdrop">
   <div class="modal-box">
-    <strong style="font-size:14px;">Supabase Canlı Bağlantı & Anonymous Auth</strong>
-    <label>Kullanıcı Adı
+    <strong style="font-size:14px;">Gmail ile Giriş & Supabase Bağlantısı</strong>
+    <label>Kullanıcı Adı / Görünen Ad
       <input id="cfg-username" placeholder="Örn: Galeri38">
+    </label>
+    <label>Gmail Adresin (Yerel/Profil Hesabı)
+      <input id="cfg-gmail" type="email" placeholder="ornek@gmail.com">
     </label>
     <label>Supabase Project URL
       <input id="cfg-url" placeholder="https://xxxx.supabase.co">
@@ -319,10 +468,11 @@
     <label>Supabase Anon Key
       <input id="cfg-key" placeholder="eyJhbGciOi...">
     </label>
-    <div class="card-sub">Bağlantı sırasında <code>supabase.auth.signInAnonymously()</code> ile oturum açılır.</div>
-    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+    <div class="card-sub">Google OAuth ile Gmail girişi için Supabase Dashboard'da <strong>Google Provider</strong> aktif olmalıdır; URL/Key yoksa Gmail profilinle anında giriş yapılır.</div>
+    <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:4px;">
       <button class="secondary" onclick="closeNetModal()">Kapat</button>
-      <button class="success" onclick="saveAndConnect()">Anonim Giriş & Bağlan</button>
+      <button class="gmail" onclick="signInWithGmail()">Gmail ile Giriş Yap</button>
+      <button class="success" onclick="saveAndConnect()">Bağlan / Kaydet</button>
     </div>
   </div>
 </div>
@@ -364,6 +514,8 @@ const AudioFX = (() => {
     click() { tone(520, "triangle", 0.05, 0.06, 0, 680); },
     buy() { tone(440, "sine", 0.09, 0.09, 0, 587); tone(659, "sine", 0.14, 0.09, 0.08, 880); },
     sell() { tone(587, "triangle", 0.08, 0.10, 0, 784); tone(880, "sine", 0.18, 0.11, 0.07, 1174); },
+    wash() { tone(380, "sine", 0.10, 0.08, 0, 620); tone(540, "sine", 0.12, 0.08, 0.08, 840); },
+    polish() { tone(780, "triangle", 0.09, 0.09, 0, 1180); tone(1046, "sine", 0.16, 0.09, 0.07, 1568); },
     bid() {
       tone(660, "triangle", 0.09, 0.09, 0, 880);
       tone(880, "sine", 0.14, 0.10, 0.08, 1174);
@@ -383,10 +535,42 @@ function toggleSound() {
 
 const CFG_KEY = "galeri_pazar_2d_cfg_v1";
 const FAV_KEY = "galeri_pazar_2d_favs_v1";
-const CAR_PALETTE = ["#38bdf8", "#f59e0b", "#34d399", "#f472b6", "#a78bfa", "#fb7185"];
+const WASH_COST = 300;
+const POLISH_COST = 650;
+const CAR_PALETTE = ["#38bdf8", "#f59e0b", "#34d399", "#f472b6", "#a78bfa", "#fb7185", "#2dd4bf", "#f97316", "#84cc16", "#ec4899"];
+const BOT_CATALOG = [
+  { name: "2022 Kompakt Sedan", value: 15000, color: "#f59e0b" },
+  { name: "2023 Elektrikli SUV", value: 23000, color: "#34d399" },
+  { name: "2022 Spor Coupe", value: 28000, color: "#a78bfa" },
+  { name: "2024 Performans Hatchback", value: 25500, color: "#f97316" },
+  { name: "2021 Arazi Pikabı", value: 26500, color: "#84cc16" },
+  { name: "2023 Şehir Roadster", value: 31000, color: "#ec4899" }
+];
+const BOT_BUYERS = ["Bot_MertOto", "Bot_KuzeyGaleri", "Bot_AnadoluCar", "Bot_BorsaMotor"];
+const BOT_SELLERS = ["Bot_TrakyaOto", "Bot_EgeGaleri", "Bot_MarmaraCar"];
+const AUCTION_EXTEND_THRESHOLD_MS = 20000;
+const AUCTION_EXTEND_BONUS_MS = 25000;
+const DAY_DURATION_SECONDS = 90;
 let sb = null, realtimeChannel = null;
 const floatingPopups = [];
 const alertedListingIds = new Set();
+const settledAuctionIds = new Set();
+let slotHitboxes = [];
+let selectedSlotIndex = null;
+let dragState = {
+  active: false,
+  pointerId: null,
+  fromSlot: null,
+  carId: null,
+  startX: 0,
+  startY: 0,
+  curX: 0,
+  curY: 0,
+  hoverSlot: null,
+  moved: false
+};
+let inspectedCarId = null;
+let isSettlingAuctions = false;
 let pendingOffer = null;
 let pendingListCarId = null;
 let pendingInstallmentListingId = null;
@@ -394,10 +578,14 @@ let pendingTradeListingId = null;
 
 const state = {
   connected: false,
+  authMethod: "local",
+  gmailEmail: "",
   authUserId: null,
   profileId: null,
   username: "Oyuncu_" + Math.floor(100 + Math.random() * 900),
   day: 1,
+  dayProgress: 0.12,
+  timeSpeed: 1,
   money: 25000,
   xp: 0,
   level: 1,
@@ -412,10 +600,17 @@ const state = {
   installments: [],
   tradeOffers: [],
   auctionBids: [],
+  wealthBoard: [
+    { name: "Bot_KuzeyGaleri", netWorth: 118500, level: 7, isBot: true },
+    { name: "Bot_MertOto", netWorth: 84200, level: 5, isBot: true },
+    { name: "Bot_AnadoluCar", netWorth: 62900, level: 4, isBot: true }
+  ],
+  lastLeaderboardUpdateDay: 1,
   gallery: {
     id: null, owned: false, name: "Merkez Galeri", isShared: false, partner: null,
     mySharePercent: 100, partnerSharePercent: 0, slots: 3, slotUpgrades: 0
   },
+  showcaseSlots: {},
   sharedGalleries: [],
   activeRental: null,
   rentalOffers: [
@@ -423,18 +618,18 @@ const state = {
     { id: "offer-2", owner_name: "TrakyaYatırım", gallery_name: "Liman Yakını Galeri #7", daily_rent: 2400, slots: 6 }
   ],
   inventory: [
-    { id: "inv-1", name: "2018 Şehir Hatchback", value: 11000, listed: false, color: "#38bdf8" },
-    { id: "inv-2", name: "2020 Kompakt Sedan", value: 14500, listed: false, color: "#f59e0b" }
+    { id: "inv-1", name: "2018 Şehir Hatchback", value: 11000, condition: 84, cleanliness: 88, shine: 72, listed: false, color: "#38bdf8" },
+    { id: "inv-2", name: "2020 Kompakt Sedan", value: 14500, condition: 62, cleanliness: 44, shine: 15, listed: false, color: "#f59e0b" }
   ],
   market: [
     {
       id: "loc-1", seller_id: null, seller_name: "EmreGaleri", item_name: "2019 Kasa Minivan",
-      price: 13000, auction_start: 10500, highest_bid: 10500, highest_bidder: null,
-      auctionEndsAt: Date.now() + 95 * 1000
+      condition: 76, cleanliness: 70, shine: 25, price: 13000, auction_start: 10500, highest_bid: 10500, highest_bidder: null,
+      auctionEndsAt: Date.now() + 34000
     },
     {
-      id: "loc-2", seller_id: null, seller_name: "SelinTicaret", item_name: "2022 Elektrikli SUV",
-      price: 22000, auction_start: 18500, highest_bid: 18500, highest_bidder: null,
+      id: "loc-2", seller_id: null, seller_name: "SelinTicaret", item_name: "2023 Hibrit Station Wagon",
+      condition: 94, cleanliness: 95, shine: 80, price: 22500, auction_start: 19000, highest_bid: 19000, highest_bidder: null,
       auctionEndsAt: Date.now() + 140 * 1000
     }
   ],
@@ -443,9 +638,558 @@ const state = {
     { name: "SelinTicaret", online: true, level: 6 }
   ],
   messages: [
-    { sender_name: "Sistem", content: "v1.3: Anonymous Auth oturum bağlama aktif." }
+    { sender_name: "Sistem", content: "v1.9: Vitrin araçlarına kirlenme/parlaklık durumu ile yıkama ve cilalama bakımı eklendi." }
   ]
 };
+
+function getCarCleanliness(car) {
+  const val = Number(car && car.cleanliness != null ? car.cleanliness : 80);
+  return Math.max(0, Math.min(100, Math.round(val)));
+}
+
+function getCarShine(car) {
+  const val = Number(car && car.shine != null ? car.shine : 20);
+  return Math.max(0, Math.min(100, Math.round(val)));
+}
+
+function getAppearanceMultiplier(car) {
+  const clean = getCarCleanliness(car);
+  const shine = getCarShine(car);
+  let mult = 1.0;
+  if (clean < 50) mult -= ((50 - clean) / 50) * 0.08;
+  if (shine >= 50) mult += ((shine - 50) / 50) * 0.10;
+  return mult;
+}
+
+function cleanlinessClass(clean) {
+  if (clean >= 75) return "clean-tag";
+  if (clean >= 45) return "cond-mid";
+  return "dirty-tag";
+}
+
+function shineClass(shine) {
+  if (shine >= 65) return "shine-tag";
+  if (shine >= 35) return "cond-mid";
+  return "card-sub";
+}
+
+async function washCar(carId) {
+  const car = state.inventory.find(c => String(c.id) === String(carId));
+  if (!car) return;
+  if (getCarCleanliness(car) >= 100) {
+    return toast("Araç zaten tertemiz (%100).");
+  }
+  if (state.money < WASH_COST) {
+    AudioFX.warn();
+    return toast(`Araç yıkama için ${formatMoney(WASH_COST)} gerekli.`);
+  }
+  state.money -= WASH_COST;
+  car.cleanliness = 100;
+  car.shine = Math.min(100, getCarShine(car) + 12);
+  addXP(8);
+  await syncProfileToCloud();
+  AudioFX.wash();
+  spawnPopup(`Yıkandı! %100 Temiz`, "#38bdf8");
+  toast(`${car.name} yıkandı ve tertemiz oldu!`);
+  updateAll();
+  if (inspectedCarId && String(inspectedCarId) === String(car.id)) {
+    openCarDetailModal(car.id, selectedSlotIndex);
+  }
+}
+
+async function polishCar(carId) {
+  const car = state.inventory.find(c => String(c.id) === String(carId));
+  if (!car) return;
+  if (getCarCleanliness(car) < 70) {
+    AudioFX.warn();
+    return toast("Cilalama öncesi aracı yıkamalısın (Temizlik en az %70 olmalı).");
+  }
+  if (getCarShine(car) >= 100) {
+    return toast("Aracın cilası zaten %100 parlaklıkta.");
+  }
+  if (state.money < POLISH_COST) {
+    AudioFX.warn();
+    return toast(`Cilalama işlemi için ${formatMoney(POLISH_COST)} gerekli.`);
+  }
+  state.money -= POLISH_COST;
+  car.cleanliness = 100;
+  car.shine = 100;
+  addXP(14);
+  await syncProfileToCloud();
+  AudioFX.polish();
+  spawnPopup(`Cilalandı! ✨ %100 Parlaklık`, "#fde047");
+  toast(`${car.name} cilalandı! Vitrin parlaklığı ve değeri arttı.`);
+  updateAll();
+  if (inspectedCarId && String(inspectedCarId) === String(car.id)) {
+    openCarDetailModal(car.id, selectedSlotIndex);
+  }
+}
+
+function calculatePlayerNetWorth() {
+  const invTotal = state.inventory.reduce((sum, c) => sum + getEffectiveCarValue(c), 0);
+  const galBonus = state.gallery.owned ? (15000 + state.gallery.slotUpgrades * 4500) : 0;
+  return Math.max(0, Math.round(state.money + invTotal + galBonus - state.taxDebt));
+}
+
+function refreshWealthLeaderboard(forceDayUpdate = false) {
+  if (forceDayUpdate) {
+    state.lastLeaderboardUpdateDay = state.day;
+    state.wealthBoard = state.wealthBoard.map(entry => {
+      if (!entry.isBot) return entry;
+      const growthFactor = 1.03 + Math.random() * 0.08;
+      return {
+        ...entry,
+        netWorth: Math.round(entry.netWorth * growthFactor),
+        level: Math.min(20, entry.level + (Math.random() < 0.35 ? 1 : 0))
+      };
+    });
+  }
+
+  const playerEntry = {
+    name: state.username,
+    gmail: state.gmailEmail || null,
+    netWorth: calculatePlayerNetWorth(),
+    level: state.level,
+    isBot: false,
+    isMe: true
+  };
+
+  const others = state.wealthBoard.filter(item => !item.isMe && item.name !== state.username);
+  state.wealthBoard = [...others, playerEntry].sort((a, b) => b.netWorth - a.netWorth);
+}
+
+let botAccumulatorSec = 0;
+function runMarketBotsTick(deltaSec) {
+  if (state.timeSpeed <= 0) return;
+  botAccumulatorSec += deltaSec * state.timeSpeed;
+  if (botAccumulatorSec < 9) return;
+  botAccumulatorSec = 0;
+
+  const nowMs = Date.now();
+  const activeAuctions = state.market.filter(m => {
+    const isMine = state.connected ? m.seller_id === state.profileId : m.seller_name === state.username;
+    return !isMine;
+  });
+
+  if (activeAuctions.length && Math.random() < 0.65) {
+    const target = activeAuctions[Math.floor(Math.random() * activeAuctions.length)];
+    const botBuyer = BOT_BUYERS[Math.floor(Math.random() * BOT_BUYERS.length)];
+    const currentTop = Number(target.highest_bid || target.auction_start || target.price);
+    const nextBid = currentTop + 500;
+    if (nextBid < Number(target.price) * 0.98 && target.highest_bidder !== botBuyer) {
+      target.highest_bid = nextBid;
+      target.highest_bidder = botBuyer;
+      const extended = applyAntiSnipingExtension(target);
+      state.auctionBids.unshift({
+        id: "bot-bid-" + Date.now() + "-" + Math.floor(Math.random() * 99),
+        listing_id: String(target.id),
+        bidder_name: botBuyer,
+        amount: nextBid
+      });
+      triggerNewBidAlert(target.id, target.item_name, botBuyer, nextBid, extended);
+      if (state.activeTab === "market") renderMarketListOnly();
+    }
+  }
+
+  if (state.market.length < 5 && Math.random() < 0.35) {
+    const model = BOT_CATALOG[Math.floor(Math.random() * BOT_CATALOG.length)];
+    const seller = BOT_SELLERS[Math.floor(Math.random() * BOT_SELLERS.length)];
+    const cond = randomCondition();
+    const eff = Math.round(model.value * getConditionMultiplier(cond));
+    const salePrice = Math.round(eff * 1.12);
+    const startBid = Math.round(eff * 0.85);
+    const newItem = {
+      id: "bot-lst-" + Date.now() + "-" + Math.floor(Math.random() * 99),
+      seller_id: null,
+      seller_name: seller,
+      item_name: model.name,
+      condition: cond,
+      cleanliness: Math.floor(55 + Math.random() * 40),
+      shine: Math.floor(15 + Math.random() * 55),
+      price: salePrice,
+      auction_start: startBid,
+      highest_bid: startBid,
+      highest_bidder: null,
+      isBotListing: true,
+      auctionEndsAt: nowMs + 115 * 1000
+    };
+    state.market.unshift(newItem);
+    toast(`🤖 ${seller} yeni ilan açtı: ${model.name} (%${cond}) • ${formatMoney(salePrice)}`);
+    if (state.activeTab === "market") renderMarketListOnly();
+  }
+}
+
+async function signInWithGmail() {
+  const gmailInput = (document.getElementById("cfg-gmail").value || "").trim();
+  const customUser = (document.getElementById("cfg-username").value || "").trim();
+  const url = (document.getElementById("cfg-url").value || "").trim();
+  const key = (document.getElementById("cfg-key").value || "").trim();
+
+  if (gmailInput && !gmailInput.includes("@")) {
+    return toast("Geçerli bir Gmail adresi gir.");
+  }
+
+  const derivedName = customUser || (gmailInput ? gmailInput.split("@")[0] : state.username);
+  state.username = derivedName;
+  state.gmailEmail = gmailInput || `${derivedName.toLowerCase()}@gmail.com`;
+  state.authMethod = "gmail";
+  localStorage.setItem(CFG_KEY, JSON.stringify({
+    username: state.username, gmail: state.gmailEmail, url, key, authMethod: "gmail"
+  }));
+
+  if (url && key && window.supabase) {
+    try {
+      sb = window.supabase.createClient(url, key, {
+        auth: { persistSession: true, autoRefreshToken: true }
+      });
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          queryParams: { access_type: "offline", prompt: "select_account" }
+        }
+      });
+      if (!error) {
+        closeNetModal();
+        toast("Google/Gmail giriş penceresine yönlendiriliyor...");
+        return;
+      }
+    } catch (_) {}
+  }
+
+  closeNetModal();
+  refreshWealthLeaderboard(false);
+  AudioFX.buy();
+  toast(`Gmail profili (${state.gmailEmail}) ile giriş yapıldı!`);
+  updateAll();
+}
+
+function getFormattedGameClock() {
+  const totalMinutes = Math.floor((6 * 60) + Math.min(0.999, state.dayProgress) * (18 * 60));
+  const hh = String(Math.floor(totalMinutes / 60) % 24).padStart(2, "0");
+  const mm = String(totalMinutes % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function setTimeSpeed(spd) {
+  state.timeSpeed = spd;
+  [0, 1, 3].forEach(s => {
+    const btn = document.getElementById("spd-" + s);
+    if (btn) btn.classList.toggle("active", s === spd);
+  });
+  const label = spd === 0 ? "Zaman duraklatıldı" : `Zaman akışı: ${spd}x`;
+  toast(label);
+}
+
+function updateClockUI() {
+  const clockStr = getFormattedGameClock();
+  const cEl = document.getElementById("ui-clock");
+  const dTag = document.getElementById("day-tag");
+  const meterFill = document.getElementById("ui-day-progress");
+  if (cEl) cEl.textContent = `Gün ${state.day} • ${clockStr}`;
+  if (dTag) dTag.textContent = `Gün: ${state.day} • ${clockStr}`;
+  if (meterFill) meterFill.style.width = `${Math.min(100, Math.max(0, state.dayProgress * 100))}%`;
+}
+
+function syncShowcaseSlots() {
+  const maxSlots = state.gallery.slots;
+  const invIds = new Set(state.inventory.map(c => String(c.id)));
+  const cleaned = {};
+  const assignedCarIds = new Set();
+
+  for (let s = 0; s < maxSlots; s++) {
+    const cid = state.showcaseSlots[s];
+    if (cid && invIds.has(String(cid)) && !assignedCarIds.has(String(cid))) {
+      cleaned[s] = String(cid);
+      assignedCarIds.add(String(cid));
+    }
+  }
+
+  let nextSlot = 0;
+  for (const car of state.inventory) {
+    const cid = String(car.id);
+    if (assignedCarIds.has(cid)) continue;
+    while (nextSlot < maxSlots && cleaned[nextSlot]) nextSlot++;
+    if (nextSlot < maxSlots) {
+      cleaned[nextSlot] = cid;
+      assignedCarIds.add(cid);
+      nextSlot++;
+    }
+  }
+  state.showcaseSlots = cleaned;
+}
+
+function getCarAssignedSlot(carId) {
+  syncShowcaseSlots();
+  for (let s = 0; s < state.gallery.slots; s++) {
+    if (String(state.showcaseSlots[s]) === String(carId)) return s;
+  }
+  return -1;
+}
+
+function assignCarToSlot(carId, targetSlot) {
+  syncShowcaseSlots();
+  const maxSlots = state.gallery.slots;
+  const slotIdx = Math.max(0, Math.min(maxSlots - 1, Number(targetSlot)));
+  const carKey = String(carId);
+  const prevSlot = getCarAssignedSlot(carKey);
+  const occupantId = state.showcaseSlots[slotIdx];
+
+  if (prevSlot === slotIdx) return;
+
+  if (prevSlot !== -1) {
+    delete state.showcaseSlots[prevSlot];
+  }
+  if (occupantId && String(occupantId) !== carKey) {
+    if (prevSlot !== -1) {
+      state.showcaseSlots[prevSlot] = String(occupantId);
+    } else {
+      for (let s = 0; s < maxSlots; s++) {
+        if (!state.showcaseSlots[s] && s !== slotIdx) {
+          state.showcaseSlots[s] = String(occupantId);
+          break;
+        }
+      }
+    }
+  }
+
+  state.showcaseSlots[slotIdx] = carKey;
+  syncShowcaseSlots();
+  updateAll();
+}
+
+function moveCarSlot(carId, delta) {
+  const cur = getCarAssignedSlot(carId);
+  if (cur === -1) return;
+  const next = Math.max(0, Math.min(state.gallery.slots - 1, cur + delta));
+  if (next !== cur) assignCarToSlot(carId, next);
+}
+
+function openCreateListingModal() {
+  const invCars = state.inventory.filter(c => !c.listed);
+  const srcSel = document.getElementById("new-listing-source");
+  const invSel = document.getElementById("new-listing-inv-select");
+
+  if (invCars.length) {
+    srcSel.value = "inventory";
+    invSel.innerHTML = invCars.map(c =>
+      `<option value="${c.id}">${c.name} (%${getCarCondition(c)} • Değer: ${formatMoney(getEffectiveCarValue(c))})</option>`
+    ).join("");
+  } else {
+    srcSel.value = "catalog";
+    invSel.innerHTML = `<option value="">Envanterde boş araç yok</option>`;
+  }
+
+  onNewListingSourceChange();
+  document.getElementById("create-listing-modal").classList.add("open");
+}
+
+function closeCreateListingModal() {
+  document.getElementById("create-listing-modal").classList.remove("open");
+}
+
+function onNewListingSourceChange() {
+  const src = document.getElementById("new-listing-source").value;
+  const invWrap = document.getElementById("listing-inv-wrap");
+  const catWrap = document.getElementById("listing-cat-wrap");
+  const metaEl = document.getElementById("new-listing-meta");
+
+  if (src === "inventory") {
+    invWrap.style.display = "block";
+    catWrap.style.display = "none";
+    const carId = document.getElementById("new-listing-inv-select").value;
+    const car = state.inventory.find(c => String(c.id) === String(carId));
+    if (car) {
+      const eff = getEffectiveCarValue(car);
+      metaEl.textContent = `Kondisyon: %${getCarCondition(car)} • Temizlik: %${getCarCleanliness(car)} • Efektif Değer: ${formatMoney(eff)}`;
+      document.getElementById("new-listing-sale").value = Math.round(eff * 1.15);
+      document.getElementById("new-listing-auction").value = Math.round(eff * 0.90);
+    } else {
+      metaEl.textContent = "Envanterde satılabilir araç bulunmuyor.";
+    }
+  } else {
+    invWrap.style.display = "none";
+    catWrap.style.display = "block";
+    const [, baseStr] = document.getElementById("new-listing-cat-select").value.split("|");
+    const baseVal = Number(baseStr || 12000);
+    metaEl.textContent = `Tedarik Maliyeti: ${formatMoney(baseVal)} • Rastgele Kondisyon (%48-%100)`;
+    document.getElementById("new-listing-sale").value = Math.round(baseVal * 1.20);
+    document.getElementById("new-listing-auction").value = Math.round(baseVal * 0.92);
+  }
+}
+
+async function confirmCreateListing() {
+  const src = document.getElementById("new-listing-source").value;
+  const salePrice = Math.max(500, Math.floor(Number(document.getElementById("new-listing-sale").value || 0)));
+  const auctionStart = Math.max(500, Math.floor(Number(document.getElementById("new-listing-auction").value || 0)));
+
+  if (auctionStart > salePrice) {
+    AudioFX.warn();
+    return toast("Açık artırma başlangıç fiyatı, hemen al fiyatından yüksek olamaz.");
+  }
+
+  let carName = "";
+  let carCond = 100;
+  let carClean = 80;
+  let carShine = 25;
+  let linkedInvCar = null;
+
+  if (src === "inventory") {
+    const carId = document.getElementById("new-listing-inv-select").value;
+    linkedInvCar = state.inventory.find(c => String(c.id) === String(carId) && !c.listed);
+    if (!linkedInvCar) {
+      AudioFX.warn();
+      return toast("Geçerli bir envanter aracı seç.");
+    }
+    carName = linkedInvCar.name;
+    carCond = getCarCondition(linkedInvCar);
+    carClean = getCarCleanliness(linkedInvCar);
+    carShine = getCarShine(linkedInvCar);
+  } else {
+    const [modelName, baseStr] = document.getElementById("new-listing-cat-select").value.split("|");
+    const supplyCost = Math.max(500, Number(baseStr || 12000));
+    if (state.money < supplyCost) {
+      AudioFX.warn();
+      return toast(`Tedarik için ${formatMoney(supplyCost)} bakiye gerekli.`);
+    }
+    state.money -= supplyCost;
+    carName = modelName;
+    carCond = randomCondition();
+  }
+
+  let listingId = "loc-" + Date.now();
+  if (state.connected && sb) {
+    const { data, error } = await sb.from("market_listings").insert({
+      seller_id: state.profileId, seller_name: state.username, item_name: carName,
+      price: salePrice, highest_bid: auctionStart, highest_bidder: null, status: "active"
+    }).select().single();
+    if (error) { AudioFX.warn(); return toast("İlan yayınlanamadı: " + error.message); }
+    listingId = data.id;
+  }
+
+  if (linkedInvCar) {
+    linkedInvCar.listed = true;
+    linkedInvCar.listingId = listingId;
+  }
+
+  state.market.unshift({
+    id: listingId, seller_id: state.connected ? state.profileId : null,
+    seller_name: state.username, item_name: carName, condition: carCond,
+    cleanliness: carClean, shine: carShine,
+    price: salePrice, auction_start: auctionStart, highest_bid: auctionStart,
+    highest_bidder: null, auctionEndsAt: Date.now() + 120 * 1000
+  });
+
+  await syncProfileToCloud();
+  AudioFX.sell();
+  spawnPopup(`İlan Açıldı: ${carName}`, "#4ade80");
+  toast(`${carName} canlı pazarda yayına alındı!`);
+  closeCreateListingModal();
+  updateAll();
+}
+
+function randomCondition() {
+  return Math.floor(48 + Math.random() * 53);
+}
+function getCarCondition(car) {
+  const c = Number(car && car.condition != null ? car.condition : 100);
+  return Math.max(10, Math.min(100, Math.round(c)));
+}
+function getConditionMultiplier(cond) {
+  const clamped = Math.max(10, Math.min(100, Number(cond || 100)));
+  return 0.52 + (clamped / 100) * 0.48;
+}
+function getEffectiveCarValue(car) {
+  const baseVal = Number(car.value || 10000);
+  const condMult = getConditionMultiplier(getCarCondition(car));
+  const appMult = getAppearanceMultiplier(car);
+  return Math.round(baseVal * condMult * appMult);
+}
+function getRepairCost(car) {
+  const missing = Math.max(0, 100 - getCarCondition(car));
+  return Math.max(250, Math.round((Number(car.value || 10000) * 0.0085) * missing));
+}
+function conditionClass(cond) {
+  if (cond >= 80) return "cond-good";
+  if (cond >= 55) return "cond-mid";
+  return "cond-bad";
+}
+
+function openCarDetailModal(carId, slotIdx = null) {
+  const car = state.inventory.find(c => String(c.id) === String(carId));
+  if (!car) return;
+  inspectedCarId = car.id;
+  const actualSlot = slotIdx !== null ? slotIdx : getCarAssignedSlot(car.id);
+  if (actualSlot !== -1) selectedSlotIndex = actualSlot;
+
+  const cond = getCarCondition(car);
+  const clean = getCarCleanliness(car);
+  const shine = getCarShine(car);
+  const effVal = getEffectiveCarValue(car);
+  const repCost = getRepairCost(car);
+
+  document.getElementById("car-detail-title").textContent = `${car.name} — Vitrin #${actualSlot >= 0 ? actualSlot + 1 : "-"}`;
+  document.getElementById("car-detail-body").innerHTML = `
+    <div>Kondisyon: <span class="${conditionClass(cond)}">%${cond}</span> • Temizlik: <span class="${cleanlinessClass(clean)}">%${clean}</span> • Parlaklık (Cila): <span class="${shineClass(shine)}">%${shine}</span></div>
+    <div>Taban Değer: <strong>${formatMoney(car.value)}</strong> • Güncel Vitrin Değeri: <strong>${formatMoney(effVal)}</strong></div>
+    <div>Pazar Durumu: <strong>${car.listed ? "Canlı Pazarda Listede" : "Galeride / Envanterde"}</strong></div>
+    <div>Bakım Ücretleri: Yıkama <strong>${formatMoney(WASH_COST)}</strong> • Cilalama <strong>${formatMoney(POLISH_COST)}</strong> • Tamir <strong>${cond < 100 ? formatMoney(repCost) : "0 ₺"}</strong></div>
+  `;
+
+  const actionsEl = document.getElementById("car-detail-actions");
+  let btns = `<button class="secondary" onclick="closeCarDetailModal()">Kapat</button>`;
+  if (clean < 100) {
+    btns += `<button class="sky" onclick="washCar('${car.id}')">Yıka (${formatMoney(WASH_COST)})</button>`;
+  }
+  if (shine < 100) {
+    btns += `<button class="warn" onclick="polishCar('${car.id}')">Cilala (${formatMoney(POLISH_COST)})</button>`;
+  }
+  if (cond < 100) {
+    btns += `<button class="teal" onclick="repairCarCondition('${car.id}')">Onar (${formatMoney(repCost)})</button>`;
+  }
+  if (!car.listed) {
+    btns += `<button onclick="closeCarDetailModal(); openListCarModal('${car.id}')">Pazara Koy</button>`;
+    btns += `<button class="success" onclick="closeCarDetailModal(); quickSell('${car.id}')">Hızlı Sat (${formatMoney(Math.round(effVal * (1 - state.taxRate)))})</button>`;
+  }
+  actionsEl.innerHTML = btns;
+  document.getElementById("car-detail-modal").classList.add("open");
+}
+
+function closeCarDetailModal() {
+  inspectedCarId = null;
+  document.getElementById("car-detail-modal").classList.remove("open");
+}
+
+async function repairCarCondition(carId) {
+  const car = state.inventory.find(c => String(c.id) === String(carId));
+  if (!car) return;
+  const cond = getCarCondition(car);
+  if (cond >= 100) return toast("Araç zaten %100 kondisyonda.");
+  const cost = getRepairCost(car);
+  if (state.money < cost) {
+    AudioFX.warn();
+    return toast(`Onarım için ${formatMoney(cost)} bakiye gerekli.`);
+  }
+  state.money -= cost;
+  car.condition = 100;
+  addXP(15);
+  await syncProfileToCloud();
+  AudioFX.buy();
+  spawnPopup(`%100 Kondisyon!`, "#4ade80");
+  toast(`${car.name} %100 kondisyona onarıldı!`);
+  updateAll();
+  if (inspectedCarId) openCarDetailModal(car.id, selectedSlotIndex);
+}
+
+function applyAntiSnipingExtension(item) {
+  const nowMs = Date.now();
+  const currentEnd = Number(item.auctionEndsAt || (nowMs + 90000));
+  const remMs = currentEnd - nowMs;
+  if (remMs <= AUCTION_EXTEND_THRESHOLD_MS) {
+    item.auctionEndsAt = Math.max(currentEnd, nowMs) + AUCTION_EXTEND_BONUS_MS;
+    return true;
+  }
+  return false;
+}
 
 function isFavorite(listingId) {
   return state.favorites.includes(String(listingId));
@@ -463,7 +1207,7 @@ function toggleFavorite(listingId) {
   localStorage.setItem(FAV_KEY, JSON.stringify(state.favorites));
   renderMarketListOnly();
 }
-function triggerNewBidAlert(listingId, itemName, bidderName, amount) {
+function triggerNewBidAlert(listingId, itemName, bidderName, amount, extended = false) {
   const key = String(listingId);
   alertedListingIds.add(key);
   setTimeout(() => {
@@ -471,8 +1215,9 @@ function triggerNewBidAlert(listingId, itemName, bidderName, amount) {
     renderMarketListOnly();
   }, 2500);
   AudioFX.bid();
-  spawnPopup(`Yeni Teklif: ${formatMoney(amount)}`, "#fbbf24");
-  toast(`🔔 Yeni Teklif (${bidderName}): ${itemName} → ${formatMoney(amount)}`);
+  spawnPopup(extended ? `⏱ +25sn & ${formatMoney(amount)}` : `Yeni Teklif: ${formatMoney(amount)}`, "#fbbf24");
+  const extText = extended ? " • Süre +25 sn uzatıldı!" : "";
+  toast(`🔔 Yeni Teklif (${bidderName}): ${itemName} → ${formatMoney(amount)}${extText}`);
 }
 
 function spawnPopup(text, color = "#4ade80") {
@@ -483,7 +1228,7 @@ function toast(msg) {
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.style.display = "none", 3000);
+  toast._t = setTimeout(() => el.style.display = "none", 3200);
 }
 function formatMoney(n) {
   return Math.floor(n).toLocaleString("tr-TR") + " ₺";
@@ -541,6 +1286,101 @@ function getFilteredAndSortedMarket() {
   }
 
   return list;
+}
+
+async function settleExpiredAuctions() {
+  if (isSettlingAuctions) return;
+  const nowMs = Date.now();
+  const expiredItems = state.market.filter(item => ((item.auctionEndsAt || (nowMs + 90000)) - nowMs) <= 0);
+  if (!expiredItems.length) return;
+
+  isSettlingAuctions = true;
+  let stateChanged = false;
+  let renewedAny = false;
+
+  try {
+    for (const item of expiredItems) {
+      const key = String(item.id);
+      if (settledAuctionIds.has(key)) continue;
+
+      if (!item.highest_bidder) {
+        item.auctionEndsAt = nowMs + 120 * 1000;
+        renewedAny = true;
+        continue;
+      }
+
+      settledAuctionIds.add(key);
+      stateChanged = true;
+
+      const finalBid = Math.max(500, Math.floor(Number(item.highest_bid || item.price)));
+      const winnerName = item.highest_bidder;
+      const isWinnerMe = winnerName === state.username;
+      const isSellerMe = state.connected ? item.seller_id === state.profileId : item.seller_name === state.username;
+      const itemCond = getCarCondition(item);
+
+      if (isWinnerMe) {
+        if (state.money >= finalBid) {
+          state.money -= finalBid;
+          state.taxDebt += Math.round(finalBid * state.taxRate);
+          state.inventory.push({
+            id: "inv-" + Date.now() + "-" + Math.floor(Math.random() * 100),
+            name: item.item_name,
+            value: finalBid,
+            condition: itemCond,
+            cleanliness: getCarCleanliness(item),
+            shine: getCarShine(item),
+            listed: false,
+            color: nextCarColor()
+          });
+          addXP(35);
+          AudioFX.buy();
+          spawnPopup(`Kazandın: -${formatMoney(finalBid)}`, "#4ade80");
+          toast(`🏆 Açık artırmayı kazandın! ${item.item_name} (%${itemCond}) envanterine eklendi.`);
+        } else {
+          state.taxDebt += finalBid;
+          AudioFX.warn();
+          spawnPopup(`Bakiye Eksik! Borç: +${formatMoney(finalBid)}`, "#f87171");
+          toast(`⚠️ ${item.item_name} açık artırmasını kazandın ancak bakiye yetersiz; ${formatMoney(finalBid)} borç eklendi.`);
+        }
+      }
+
+      if (isSellerMe) {
+        const shareRatio = state.gallery.mySharePercent / 100;
+        const gross = Math.round(finalBid * shareRatio);
+        const tax = Math.round(gross * state.taxRate);
+        const net = gross - tax;
+        state.money += net;
+        state.taxDebt += tax;
+        const listedCar = state.inventory.find(c => String(c.listingId) === key);
+        if (listedCar) {
+          state.inventory = state.inventory.filter(c => c.id !== listedCar.id);
+        }
+        addXP(30);
+        AudioFX.sell();
+        spawnPopup(`Satıldı: +${formatMoney(net)}`, "#4ade80");
+        toast(`💰 ${item.item_name} ${winnerName} oyuncusuna ${formatMoney(finalBid)} bedelle devredildi! Net: ${formatMoney(net)}`);
+      }
+
+      if (!isWinnerMe && !isSellerMe) {
+        toast(`🕒 Açık artırma bitti: ${item.item_name} → ${winnerName} (${formatMoney(finalBid)})`);
+      }
+
+      state.market = state.market.filter(m => String(m.id) !== key);
+
+      if (state.connected && sb && !String(item.id).startsWith("loc-")) {
+        await sb.from("market_listings").update({ status: "sold" }).eq("id", item.id);
+      }
+    }
+
+    if (stateChanged) {
+      await syncProfileToCloud();
+      updateAll();
+    } else if (renewedAny && state.activeTab === "market") {
+      renderMarketListOnly();
+    }
+  } finally {
+    isSettlingAuctions = false;
+  }
 }
 
 function addXP(amount) {
@@ -651,7 +1491,9 @@ async function confirmInstallmentPurchase() {
 
   state.installments.push(planObj);
   state.inventory.push({
-    id: "inv-" + Date.now(), name: item.item_name, value: Number(item.price), listed: false, color: nextCarColor()
+    id: "inv-" + Date.now(), name: item.item_name, value: Number(item.price),
+    condition: getCarCondition(item), cleanliness: getCarCleanliness(item), shine: getCarShine(item),
+    listed: false, color: nextCarColor()
   });
   state.market = state.market.filter(m => String(m.id) !== String(item.id));
 
@@ -676,7 +1518,7 @@ function openTradeModal(listingId) {
   document.getElementById("trade-modal-title").textContent = `Takas Teklifi: ${item.item_name}`;
   document.getElementById("trade-modal-info").textContent = `Satıcı: ${item.seller_name} • İlan Fiyatı: ${formatMoney(item.price)}`;
   const sel = document.getElementById("trade-car-select");
-  sel.innerHTML = availableCars.map(c => `<option value="${c.id}">${c.name} (Değer: ${formatMoney(c.value)})</option>`).join("");
+  sel.innerHTML = availableCars.map(c => `<option value="${c.id}">${c.name} (%${getCarCondition(c)} • Değer: ${formatMoney(getEffectiveCarValue(c))})</option>`).join("");
   refreshTradePreview();
   document.getElementById("trade-modal").classList.add("open");
 }
@@ -691,7 +1533,8 @@ function refreshTradePreview() {
   const carId = document.getElementById("trade-car-select").value;
   const myCar = state.inventory.find(c => String(c.id) === String(carId));
   if (!item || !myCar) return;
-  const diff = Number(item.price) - Number(myCar.value);
+  const myCarVal = getEffectiveCarValue(myCar);
+  const diff = Number(item.price) - myCarVal;
   const el = document.getElementById("trade-calc-preview");
   if (diff > 0) el.textContent = `Takas Farkı: Kabul edilirse ${formatMoney(diff)} nakit fark ödersin.`;
   else if (diff < 0) el.textContent = `Takas Farkı: Kabul edilirse ${formatMoney(Math.abs(diff))} nakit fark alırsın.`;
@@ -704,7 +1547,8 @@ async function confirmTradePurchase() {
   const myCar = state.inventory.find(c => String(c.id) === String(carId));
   if (!item || !myCar) return closeTradeModal();
 
-  const diff = Number(item.price) - Number(myCar.value);
+  const myCarVal = getEffectiveCarValue(myCar);
+  const diff = Number(item.price) - myCarVal;
   if (diff > 0 && state.money < diff) {
     AudioFX.warn();
     return toast(`Takas farkı için ${formatMoney(diff)} bakiyen gerekli.`);
@@ -713,14 +1557,15 @@ async function confirmTradePurchase() {
   const offerObj = {
     id: "trade-" + Date.now(), listing_id: String(item.id), target_item_name: item.item_name,
     target_price: Number(item.price), seller_name: item.seller_name, offered_by: state.username,
-    offered_car_name: myCar.name, offered_car_value: Number(myCar.value), cash_diff: diff, status: "pending"
+    offered_car_name: myCar.name, offered_car_value: myCarVal, offered_car_condition: getCarCondition(myCar),
+    cash_diff: diff, status: "pending"
   };
 
   if (state.connected && sb) {
     const ins = await sb.from("trade_offers").insert({
       listing_id: String(item.id), target_item_name: item.item_name, target_price: Number(item.price),
       seller_name: item.seller_name, offered_by: state.username, offered_car_name: myCar.name,
-      offered_car_value: Number(myCar.value), cash_diff: diff, status: "pending"
+      offered_car_value: myCarVal, cash_diff: diff, status: "pending"
     }).select().single();
     if (!ins.error && ins.data) offerObj.id = ins.data.id;
   }
@@ -745,14 +1590,17 @@ async function acceptTradeOffer(offerId) {
     state.money -= offer.cash_diff;
     state.inventory = state.inventory.filter(c => c.id !== myCar.id);
     state.inventory.push({
-      id: "inv-" + Date.now(), name: offer.target_item_name, value: Number(offer.target_price), listed: false, color: nextCarColor()
+      id: "inv-" + Date.now(), name: offer.target_item_name, value: Number(offer.target_price),
+      condition: randomCondition(), cleanliness: 75, shine: 25, listed: false, color: nextCarColor()
     });
     state.market = state.market.filter(m => String(m.id) !== String(offer.listing_id));
   } else {
     const listedCar = state.inventory.find(c => String(c.listingId) === String(offer.listing_id));
     if (listedCar) state.inventory = state.inventory.filter(c => c.id !== listedCar.id);
     state.inventory.push({
-      id: "inv-" + Date.now(), name: offer.offered_car_name, value: Number(offer.offered_car_value), listed: false, color: nextCarColor()
+      id: "inv-" + Date.now(), name: offer.offered_car_name, value: Number(offer.offered_car_value),
+      condition: Number(offer.offered_car_condition || randomCondition()), cleanliness: 75, shine: 25,
+      listed: false, color: nextCarColor()
     });
     state.money += Number(offer.cash_diff || 0);
     state.market = state.market.filter(m => String(m.id) !== String(offer.listing_id));
@@ -800,22 +1648,26 @@ async function confirmAddCar() {
   const selVal = document.getElementById("car-model-select").value;
   const [modelName, , color] = selVal.split("|");
   const customName = (document.getElementById("car-custom-name").value || "").trim();
-  const value = Math.max(500, Math.floor(Number(document.getElementById("car-value-input").value || 0)));
+  const baseValue = Math.max(500, Math.floor(Number(document.getElementById("car-value-input").value || 0)));
   const finalName = customName || modelName;
+  const cond = randomCondition();
+  const adjustedCost = Math.round(baseValue * getConditionMultiplier(cond));
 
-  if (state.money < value) {
+  if (state.money < adjustedCost) {
     AudioFX.warn();
-    return toast(`Bu araç değeri için bakiyen yetersiz (${formatMoney(value)}).`);
+    return toast(`Bu araç (%${cond} kondisyon) için ${formatMoney(adjustedCost)} bakiye gerekli.`);
   }
 
-  state.money -= value;
+  state.money -= adjustedCost;
   state.inventory.push({
-    id: "inv-" + Date.now(), name: finalName, value, listed: false, color: color || nextCarColor()
+    id: "inv-" + Date.now(), name: finalName, value: baseValue, condition: cond,
+    cleanliness: Math.floor(60 + Math.random() * 35), shine: Math.floor(15 + Math.random() * 35),
+    listed: false, color: color || nextCarColor()
   });
   await syncProfileToCloud();
   AudioFX.buy();
-  spawnPopup(`+${finalName}`, "#38bdf8");
-  toast(`${finalName} envantere eklendi!`);
+  spawnPopup(`+${finalName} (%${cond})`, "#38bdf8");
+  toast(`${finalName} (%${cond} kondisyon) ${formatMoney(adjustedCost)} bedelle envantere eklendi!`);
   closeAddCarModal();
   updateAll();
 }
@@ -824,10 +1676,12 @@ function openListCarModal(invId) {
   const car = state.inventory.find(c => String(c.id) === String(invId));
   if (!car || car.listed) return;
   pendingListCarId = car.id;
+  const cond = getCarCondition(car);
+  const effVal = getEffectiveCarValue(car);
   document.getElementById("list-modal-title").textContent = `Pazara Koy: ${car.name}`;
-  document.getElementById("list-modal-sub").textContent = `Araç Değeri: ${formatMoney(car.value)} • Satış ve başlangıç açık artırma fiyatını belirle.`;
-  document.getElementById("list-sale-price").value = Math.round(car.value * 1.15);
-  document.getElementById("list-auction-start").value = Math.round(car.value * 0.90);
+  document.getElementById("list-modal-sub").textContent = `Kondisyon: %${cond} • Temizlik: %${getCarCleanliness(car)} • Cila: %${getCarShine(car)} • Efektif Değer: ${formatMoney(effVal)}`;
+  document.getElementById("list-sale-price").value = Math.round(effVal * 1.15);
+  document.getElementById("list-auction-start").value = Math.round(effVal * 0.90);
   document.getElementById("list-car-modal").classList.add("open");
 }
 function closeListCarModal() {
@@ -846,6 +1700,9 @@ async function confirmListCar() {
     return toast("Başlangıç açık artırma fiyatı, satış fiyatından yüksek olamaz.");
   }
 
+  const cond = getCarCondition(car);
+  const clean = getCarCleanliness(car);
+  const shine = getCarShine(car);
   if (state.connected && sb) {
     const { data, error } = await sb.from("market_listings").insert({
       seller_id: state.profileId, seller_name: state.username, item_name: car.name,
@@ -855,7 +1712,7 @@ async function confirmListCar() {
     car.listed = true;
     car.listingId = data.id;
     state.market.unshift({
-      ...data, price: salePrice, auction_start: auctionStart,
+      ...data, condition: cond, cleanliness: clean, shine, price: salePrice, auction_start: auctionStart,
       highest_bid: Number(data.highest_bid || auctionStart), highest_bidder: data.highest_bidder || null,
       auctionEndsAt: Date.now() + 120 * 1000
     });
@@ -865,13 +1722,13 @@ async function confirmListCar() {
     car.listingId = localId;
     state.market.unshift({
       id: localId, seller_id: null, seller_name: state.username, item_name: car.name,
-      price: salePrice, auction_start: auctionStart, highest_bid: auctionStart, highest_bidder: null,
+      condition: cond, cleanliness: clean, shine, price: salePrice, auction_start: auctionStart, highest_bid: auctionStart, highest_bidder: null,
       auctionEndsAt: Date.now() + 120 * 1000
     });
   }
 
   AudioFX.sell();
-  toast(`${car.name} pazara konuldu! Satış: ${formatMoney(salePrice)} • Açılış: ${formatMoney(auctionStart)}`);
+  toast(`${car.name} (%${cond}) pazara konuldu! Satış: ${formatMoney(salePrice)} • Açılış: ${formatMoney(auctionStart)}`);
   closeListCarModal();
   updateAll();
 }
@@ -879,6 +1736,7 @@ async function confirmListCar() {
 function openNetModal() {
   const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
   document.getElementById("cfg-username").value = saved.username || state.username;
+  document.getElementById("cfg-gmail").value = saved.gmail || state.gmailEmail || "";
   document.getElementById("cfg-url").value = saved.url || "";
   document.getElementById("cfg-key").value = saved.key || "";
   document.getElementById("net-modal").classList.add("open");
@@ -903,11 +1761,13 @@ async function signInAnonymousSession() {
 
 async function saveAndConnect() {
   const username = (document.getElementById("cfg-username").value || "").trim();
+  const gmail = (document.getElementById("cfg-gmail").value || "").trim();
   const url = (document.getElementById("cfg-url").value || "").trim();
   const key = (document.getElementById("cfg-key").value || "").trim();
   if (!username) return toast("Kullanıcı adı gir.");
   state.username = username;
-  localStorage.setItem(CFG_KEY, JSON.stringify({ username, url, key }));
+  if (gmail) state.gmailEmail = gmail;
+  localStorage.setItem(CFG_KEY, JSON.stringify({ username, gmail, url, key, authMethod: state.authMethod }));
   closeNetModal();
 
   if (!url || !key || !window.supabase) {
@@ -927,7 +1787,7 @@ async function saveAndConnect() {
     subscribeRealtime();
     state.connected = true;
     AudioFX.buy();
-    toast(`${state.username} anonim oturumla bağlandı!`);
+    toast(`${state.username} bağlandı!`);
     updateAll();
   } catch (err) {
     state.connected = false;
@@ -955,6 +1815,7 @@ async function ensureProfile() {
 }
 
 async function syncProfileToCloud() {
+  refreshWealthLeaderboard(false);
   if (!state.connected || !sb || !state.profileId) return;
   await sb.from("profiles").update({
     balance: Math.floor(state.money), xp: state.xp, level: state.level,
@@ -966,24 +1827,33 @@ async function refreshMarketListings() {
   if (!state.connected || !sb) return;
   const mRes = await sb.from("market_listings").select("*").eq("status", "active").order("created_at", { ascending: false }).limit(40);
   if (!mRes.error && mRes.data) {
-    const existingTimers = new Map(state.market.map(m => [String(m.id), m.auctionEndsAt]));
-    const existingBids = new Map(state.market.map(m => [String(m.id), Number(m.highest_bid || 0)]));
-    state.market = mRes.data.map((row, idx) => {
-      const start = Math.round(Number(row.price) * 0.85);
-      const topBid = row.highest_bid != null ? Number(row.highest_bid) : start;
-      const prevBid = existingBids.get(String(row.id));
-      if (prevBid !== undefined && topBid > prevBid && row.highest_bidder && row.highest_bidder !== state.username) {
-        triggerNewBidAlert(row.id, row.item_name, row.highest_bidder, topBid);
-      }
-      const keptTimer = existingTimers.get(String(row.id));
-      return {
-        ...row,
-        auction_start: start,
-        highest_bid: topBid,
-        highest_bidder: row.highest_bidder || null,
-        auctionEndsAt: keptTimer || (Date.now() + (100 + idx * 25) * 1000)
-      };
-    });
+    const existingMap = new Map(state.market.map(m => [String(m.id), m]));
+    state.market = mRes.data
+      .filter(row => !settledAuctionIds.has(String(row.id)))
+      .map((row, idx) => {
+        const start = Math.round(Number(row.price) * 0.85);
+        const topBid = row.highest_bid != null ? Number(row.highest_bid) : start;
+        const prevItem = existingMap.get(String(row.id));
+        const prevBid = prevItem ? Number(prevItem.highest_bid || 0) : undefined;
+        let endsAt = prevItem ? prevItem.auctionEndsAt : (Date.now() + (100 + idx * 25) * 1000);
+
+        if (prevBid !== undefined && topBid > prevBid && row.highest_bidder && row.highest_bidder !== state.username) {
+          const tempObj = { auctionEndsAt: endsAt };
+          const extended = applyAntiSnipingExtension(tempObj);
+          endsAt = tempObj.auctionEndsAt;
+          triggerNewBidAlert(row.id, row.item_name, row.highest_bidder, topBid, extended);
+        }
+        return {
+          ...row,
+          condition: prevItem ? getCarCondition(prevItem) : randomCondition(),
+          cleanliness: prevItem ? getCarCleanliness(prevItem) : 78,
+          shine: prevItem ? getCarShine(prevItem) : 30,
+          auction_start: start,
+          highest_bid: topBid,
+          highest_bidder: row.highest_bidder || null,
+          auctionEndsAt: endsAt
+        };
+      });
   }
 }
 
@@ -994,6 +1864,19 @@ async function fetchInitialOnlineData() {
 
   const cRes = await sb.from("chat_messages").select("*").order("created_at", { ascending: true }).limit(40);
   if (!cRes.error && cRes.data) state.messages = cRes.data;
+
+  const pRes = await sb.from("profiles").select("*").order("balance", { ascending: false }).limit(25);
+  if (!pRes.error && pRes.data) {
+    const cloudEntries = pRes.data.map(p => ({
+      name: p.username,
+      netWorth: Number(p.balance || 0),
+      level: Number(p.level || 1),
+      isBot: false
+    }));
+    const bots = state.wealthBoard.filter(b => b.isBot);
+    state.wealthBoard = [...cloudEntries, ...bots];
+    refreshWealthLeaderboard(false);
+  }
 
   await refreshInstallmentsAndTrades();
   await refreshGalleriesAndRentals();
@@ -1055,8 +1938,11 @@ async function refreshGalleriesAndRentals() {
 
 function subscribeRealtime() {
   if (realtimeChannel) sb.removeChannel(realtimeChannel);
-  realtimeChannel = sb.channel("galeri-pazar-v13")
-    .on("postgres_changes", { event: "*", schema: "public", table: "market_listings" }, async () => {
+  realtimeChannel = sb.channel("galeri-pazar-v19")
+    .on("postgres_changes", { event: "*", schema: "public", table: "market_listings" }, async (payload) => {
+      if (payload.new && payload.new.status === "sold") {
+        settledAuctionIds.add(String(payload.new.id));
+      }
       await refreshMarketListings();
       if (state.activeTab === "market") renderMarketListOnly();
     })
@@ -1066,7 +1952,9 @@ function subscribeRealtime() {
         state.auctionBids.unshift(bid);
         if (bid.bidder_name && bid.bidder_name !== state.username) {
           const targetItem = state.market.find(m => String(m.id) === String(bid.listing_id));
-          triggerNewBidAlert(bid.listing_id, targetItem ? targetItem.item_name : "İlan", bid.bidder_name, bid.amount);
+          let extended = false;
+          if (targetItem) extended = applyAntiSnipingExtension(targetItem);
+          triggerNewBidAlert(bid.listing_id, targetItem ? targetItem.item_name : "İlan", bid.bidder_name, bid.amount, extended);
         }
       }
       await refreshMarketListings();
@@ -1107,16 +1995,17 @@ function subscribeRealtime() {
 }
 
 function updateTopBar() {
+  syncShowcaseSlots();
+  refreshWealthLeaderboard(false);
   const onEl = document.getElementById("ui-online");
-  onEl.textContent = state.connected
-    ? `AnonAuth: ${state.username}`
-    : `Yerel: ${state.username}`;
-  onEl.classList.toggle("connected", state.connected);
+  const authPrefix = state.connected ? "AnonAuth" : (state.authMethod === "gmail" ? "Gmail" : "Yerel");
+  onEl.textContent = `${authPrefix}: ${state.username}`;
+  onEl.classList.toggle("connected", state.connected || state.authMethod === "gmail");
   document.getElementById("ui-lvl").textContent = `Lv.${state.level} (${state.xp}/${state.level * 100} XP)`;
   document.getElementById("ui-money").textContent = formatMoney(state.money);
   document.getElementById("ui-inst").textContent = `Taksit: ${formatMoney(getDailyInstallmentTotal())}/gün`;
   document.getElementById("ui-tax").textContent = `Vergi: ${formatMoney(state.taxDebt)}`;
-  document.getElementById("day-tag").textContent = `Gün: ${state.day}`;
+  updateClockUI();
 
   const g = state.gallery;
   let gText = `Vitrin: ${g.slots} Slot`;
@@ -1152,6 +2041,7 @@ function renderMarketListOnly() {
     const isMine = state.connected ? item.seller_id === state.profileId : item.seller_name === state.username;
     const fav = isFavorite(item.id);
     const isAlerted = alertedListingIds.has(String(item.id));
+    const cond = getCarCondition(item);
     const startInfo = item.auction_start ? ` • Açılış: ${formatMoney(item.auction_start)}` : "";
     const bidInfo = item.highest_bidder
       ? ` • <span class="bid-badge">En Yüksek: ${formatMoney(item.highest_bid)} (${item.highest_bidder})</span>`
@@ -1170,13 +2060,13 @@ function renderMarketListOnly() {
     card.className = `card${isAlerted ? " bid-alert" : ""}`;
     card.innerHTML = `
       <div class="card-info">
-        <div class="card-title">${fav ? "★ " : ""}${item.item_name}</div>
+        <div class="card-title">${fav ? "★ " : ""}${item.item_name} • <span class="${conditionClass(cond)}">%${cond}</span> ${item.isBotListing ? `<span class="bot-badge">[BOT]</span>` : ""}</div>
         <div class="card-sub">
           Satıcı: ${item.seller_name} • Satış: <strong>${formatMoney(item.price)}</strong>${startInfo}${bidInfo}
           • <span class="timer-badge ${isUrgent ? "urgent" : ""}" data-auction-timer="${item.id}">Süre: ${formatCountdown(remMs)}</span>
         </div>
         <div class="recent-bids">
-          <span class="recent-bids-title">Son 3 Teklif</span>
+          <span class="recent-bids-title">Son 3 Teklif (Süre bitince otomatik devir)</span>
           ${bidsHtml}
         </div>
       </div>
@@ -1199,8 +2089,17 @@ function renderMarketListOnly() {
 function renderTab() {
   const box = document.getElementById("tab-content");
   box.innerHTML = "";
+  syncShowcaseSlots();
+  refreshWealthLeaderboard(false);
 
   if (state.activeTab === "market") {
+    const topActionBar = document.createElement("div");
+    topActionBar.className = "section-header-bar";
+    topActionBar.innerHTML = `
+      <div class="card-sub">Aktif İlanlar: <strong>${state.market.length}</strong> • Pazar Botları Aktif</div>
+      <button class="success" onclick="openCreateListingModal()">+ Yeni İlan Aç</button>`;
+    box.appendChild(topActionBar);
+
     const filterBar = document.createElement("div");
     filterBar.className = "filter-bar";
     filterBar.innerHTML = `
@@ -1259,6 +2158,31 @@ function renderTab() {
     renderMarketListOnly();
   }
 
+  else if (state.activeTab === "leaderboard") {
+    const infoCard = document.createElement("div");
+    infoCard.className = "section-header-bar";
+    infoCard.innerHTML = `
+      <div class="card-sub">Oyun Geneli Zenginlik Sıralaması • Son Güncelleme: <strong>Gün ${state.lastLeaderboardUpdateDay}</strong></div>
+      <button class="secondary" onclick="refreshWealthLeaderboard(false); renderTab();">Yenile</button>`;
+    box.appendChild(infoCard);
+
+    state.wealthBoard.forEach((row, idx) => {
+      const rCard = document.createElement("div");
+      rCard.className = "card";
+      const badgeCls = idx === 0 ? "rank-badge top1" : "rank-badge";
+      rCard.innerHTML = `
+        <div class="card-info">
+          <div class="card-title">
+            <span class="${badgeCls}">#${idx + 1}</span>
+            ${row.name} ${row.isMe ? `<span class="bid-badge">(Sen)</span>` : ""} ${row.isBot ? `<span class="bot-badge">[BOT]</span>` : ""}
+          </div>
+          <div class="card-sub">Seviye ${row.level}${row.gmail ? ` • ${row.gmail}` : ""}</div>
+        </div>
+        <div class="pill money">${formatMoney(row.netWorth)}</div>`;
+      box.appendChild(rCard);
+    });
+  }
+
   else if (state.activeTab === "gallery") {
     const g = state.gallery;
     const upCost = getSlotUpgradeCost();
@@ -1280,20 +2204,42 @@ function renderTab() {
     addCard.innerHTML = `
       <div class="card-info">
         <div class="card-title">Envantere Yeni Araç Ekle</div>
-        <div class="card-sub">Model ve değer seçerek envanterine araç ekle</div>
+        <div class="card-sub">Vitrin araçlarını yıkayıp cilalayarak parlaklık ve değer artışı sağla</div>
       </div>
       <button class="success" onclick="openAddCarModal()">+ Araç Seç / Ekle</button>`;
     box.appendChild(addCard);
 
     state.inventory.forEach(car => {
+      const cond = getCarCondition(car);
+      const clean = getCarCleanliness(car);
+      const shine = getCarShine(car);
+      const effVal = getEffectiveCarValue(car);
+      const repCost = getRepairCost(car);
+      const assignedSlot = getCarAssignedSlot(car.id);
+      const slotOpts = Array.from({ length: g.slots }, (_, idx) =>
+        `<option value="${idx}" ${assignedSlot === idx ? "selected" : ""}>Vitrin #${idx + 1}</option>`
+      ).join("");
+
       const c = document.createElement("div");
       c.className = "card";
       c.innerHTML = `
         <div class="card-info">
-          <div class="card-title">${car.name}</div>
-          <div class="card-sub">Değer: ${formatMoney(car.value)} ${car.listed ? "• <strong>Pazarda</strong>" : ""}</div>
+          <div class="card-title">${car.name} • <span class="${conditionClass(cond)}">%${cond}</span></div>
+          <div class="card-sub">
+            Temizlik: <span class="${cleanlinessClass(clean)}">%${clean}</span> • Cila: <span class="${shineClass(shine)}">%${shine}</span> • Değer: <strong>${formatMoney(effVal)}</strong> ${car.listed ? "• <strong>Pazarda</strong>" : ""}
+          </div>
+          <div class="inline-controls">
+            <select onchange="assignCarToSlot('${car.id}', this.value)" ${assignedSlot === -1 ? "disabled" : ""}>
+              ${assignedSlot === -1 ? `<option>Vitrin Dışı (Kapasite Dolu)</option>` : slotOpts}
+            </select>
+            <button class="secondary" onclick="moveCarSlot('${car.id}', -1)" ${assignedSlot <= 0 ? "disabled" : ""}>↑</button>
+            <button class="secondary" onclick="moveCarSlot('${car.id}', 1)" ${assignedSlot === -1 || assignedSlot >= g.slots - 1 ? "disabled" : ""}>↓</button>
+          </div>
         </div>
         <div class="card-actions">
+          ${clean < 100 ? `<button class="sky" onclick="washCar('${car.id}')">Yıka (${formatMoney(WASH_COST)})</button>` : ""}
+          ${shine < 100 ? `<button class="warn" onclick="polishCar('${car.id}')">Cilala (${formatMoney(POLISH_COST)})</button>` : ""}
+          ${cond < 100 ? `<button class="teal" onclick="repairCarCondition('${car.id}')">Onar (${formatMoney(repCost)})</button>` : ""}
           ${car.listed
             ? `<span class="card-sub">Listede</span>`
             : `<button onclick="openListCarModal('${car.id}')">Pazara Koy</button>
@@ -1398,29 +2344,66 @@ function onMarketFilterChange() {
   renderMarketListOnly();
 }
 
+let lastTickMs = performance.now();
+let dirtAccumulatorSec = 0;
 setInterval(() => {
-  if (state.activeTab !== "market") return;
+  const nowPerf = performance.now();
+  const realDeltaSec = Math.min(2.5, (nowPerf - lastTickMs) / 1000);
+  lastTickMs = nowPerf;
+
+  if (state.timeSpeed > 0) {
+    state.dayProgress += (realDeltaSec * state.timeSpeed) / DAY_DURATION_SECONDS;
+    if (state.dayProgress >= 1) {
+      state.dayProgress -= 1;
+      nextDay(true);
+    } else {
+      updateClockUI();
+    }
+    runMarketBotsTick(realDeltaSec);
+
+    dirtAccumulatorSec += realDeltaSec * state.timeSpeed;
+    if (dirtAccumulatorSec >= 12) {
+      dirtAccumulatorSec = 0;
+      let changedAppearance = false;
+      state.inventory.forEach(car => {
+        const curClean = getCarCleanliness(car);
+        const curShine = getCarShine(car);
+        if (curClean > 15) {
+          car.cleanliness = Math.max(15, curClean - 2);
+          changedAppearance = true;
+        }
+        if (curShine > 0) {
+          car.shine = Math.max(0, curShine - 3);
+          changedAppearance = true;
+        }
+      });
+      if (changedAppearance && state.activeTab === "gallery") {
+        renderTab();
+      }
+    }
+  }
+
   const nowMs = Date.now();
-  let expiredAny = false;
+  let hasExpired = false;
 
   state.market.forEach(item => {
     const remMs = (item.auctionEndsAt || (nowMs + 90000)) - nowMs;
-    const el = document.querySelector(`[data-auction-timer="${CSS.escape(String(item.id))}"]`);
-    if (el) {
-      el.textContent = `Süre: ${formatCountdown(remMs)}`;
-      el.classList.toggle("urgent", remMs <= 20000);
-    }
-    if (remMs <= 0) {
-      item.auctionEndsAt = nowMs + 120 * 1000;
-      expiredAny = true;
-      if (item.highest_bidder === state.username) {
-        toast(`${item.item_name} açık artırma turunda en yüksek teklif sende (${formatMoney(item.highest_bid)})!`);
+    if (state.activeTab === "market") {
+      const el = document.querySelector(`[data-auction-timer="${CSS.escape(String(item.id))}"]`);
+      if (el) {
+        el.textContent = `Süre: ${formatCountdown(remMs)}`;
+        el.classList.toggle("urgent", remMs <= 20000);
       }
+    }
+    if (remMs <= 0 && !settledAuctionIds.has(String(item.id))) {
+      hasExpired = true;
     }
   });
 
-  if (expiredAny && state.activeTab === "market") renderMarketListOnly();
-}, 1000);
+  if (hasExpired) {
+    settleExpiredAuctions();
+  }
+}, 250);
 
 function openOfferModal(mode, listingId) {
   const item = state.market.find(m => String(m.id) === String(listingId));
@@ -1473,6 +2456,7 @@ async function submitOfferModal() {
 
     item.highest_bid = amount;
     item.highest_bidder = state.username;
+    const extended = applyAntiSnipingExtension(item);
 
     const bidRecord = {
       id: "bid-" + Date.now(),
@@ -1496,7 +2480,7 @@ async function submitOfferModal() {
     }
 
     state.auctionBids.unshift(bidRecord);
-    triggerNewBidAlert(item.id, item.item_name, state.username, amount);
+    triggerNewBidAlert(item.id, item.item_name, state.username, amount, extended);
     closeOfferModal();
     updateAll();
     return;
@@ -1518,10 +2502,16 @@ async function finalizePurchase(item, finalPrice, wasBargained = false) {
   const taxCut = Math.round(finalPrice * state.taxRate);
   state.money -= finalPrice;
   state.taxDebt += taxCut;
-  state.inventory.push({ id: "inv-" + Date.now(), name: item.item_name, value: finalPrice, listed: false, color: nextCarColor() });
+  state.inventory.push({
+    id: "inv-" + Date.now(), name: item.item_name, value: finalPrice,
+    condition: getCarCondition(item), cleanliness: getCarCleanliness(item), shine: getCarShine(item),
+    listed: false, color: nextCarColor()
+  });
   state.market = state.market.filter(m => String(m.id) !== String(item.id));
 
-  if (state.connected && sb) await sb.from("market_listings").update({ status: "sold" }).eq("id", item.id);
+  if (state.connected && sb && !String(item.id).startsWith("bot-")) {
+    await sb.from("market_listings").update({ status: "sold" }).eq("id", item.id);
+  }
 
   addXP(wasBargained ? 35 : 25);
   await syncProfileToCloud();
@@ -1541,6 +2531,7 @@ async function acceptHighestBid(listingId) {
 
   state.money += net;
   state.taxDebt += tax;
+  settledAuctionIds.add(String(item.id));
   state.market = state.market.filter(m => String(m.id) !== String(item.id));
   const car = state.inventory.find(c => String(c.listingId) === String(item.id));
   if (car) state.inventory = state.inventory.filter(c => c.id !== car.id);
@@ -1556,19 +2547,22 @@ async function acceptHighestBid(listingId) {
 }
 
 async function buyMarketItem(listingId) {
-  if (state.connected && sb && state.profileId) {
+  if (state.connected && sb && state.profileId && !String(listingId).startsWith("bot-")) {
     const { data, error } = await sb.rpc("buy_market_item", {
       p_listing_id: listingId, p_buyer_id: state.profileId, p_tax_rate: state.taxRate
     });
-    if (error) { AudioFX.warn(); return toast("İşlem hatası: " + error.message); }
-    if (!data || !data.ok) { AudioFX.warn(); return toast((data && data.error) || "Satın alınamadı."); }
-    state.inventory.push({ id: "inv-" + Date.now(), name: data.item_name, value: Number(data.price), listed: false, color: nextCarColor() });
-    await ensureProfile();
-    AudioFX.buy();
-    spawnPopup(`-${formatMoney(data.price)}`, "#38bdf8");
-    toast(`${data.item_name} alındı!`);
-    updateAll();
-    return;
+    if (!error && data && data.ok) {
+      state.inventory.push({
+        id: "inv-" + Date.now(), name: data.item_name, value: Number(data.price),
+        condition: randomCondition(), cleanliness: 75, shine: 25, listed: false, color: nextCarColor()
+      });
+      await ensureProfile();
+      AudioFX.buy();
+      spawnPopup(`-${formatMoney(data.price)}`, "#38bdf8");
+      toast(`${data.item_name} alındı!`);
+      updateAll();
+      return;
+    }
   }
   const item = state.market.find(m => String(m.id) === String(listingId));
   if (item) await finalizePurchase(item, Number(item.price), false);
@@ -1587,13 +2581,15 @@ async function quickSell(invId) {
   const idx = state.inventory.findIndex(c => String(c.id) === String(invId));
   if (idx === -1) return;
   const car = state.inventory[idx];
+  const effVal = getEffectiveCarValue(car);
   const shareRatio = state.gallery.mySharePercent / 100;
-  const gross = Math.round(car.value * shareRatio);
+  const gross = Math.round(effVal * shareRatio);
   const tax = Math.round(gross * state.taxRate);
   const net = gross - tax;
   state.money += net;
   state.taxDebt += tax;
   state.inventory.splice(idx, 1);
+  if (selectedSlotIndex === idx) selectedSlotIndex = null;
   addXP(30);
   await syncProfileToCloud();
   AudioFX.sell();
@@ -1737,8 +2733,14 @@ async function payTax() {
   updateAll();
 }
 
-async function nextDay() {
+async function nextDay(autoTriggered = false) {
   state.day += 1;
+  if (!autoTriggered) state.dayProgress = 0;
+
+  state.inventory.forEach(car => {
+    car.cleanliness = Math.max(10, getCarCleanliness(car) - Math.floor(12 + Math.random() * 10));
+    car.shine = Math.max(0, getCarShine(car) - Math.floor(15 + Math.random() * 12));
+  });
 
   if (state.installments.length) {
     let paidToday = 0;
@@ -1796,8 +2798,9 @@ async function nextDay() {
   const levelDiscount = Math.max(0.5, 1 - (state.level - 1) * 0.05);
   state.taxDebt += Math.max(100, Math.round(baseTax * levelDiscount * shareFactor));
 
+  refreshWealthLeaderboard(true);
   await syncProfileToCloud();
-  toast(`Gün ${state.day} başladı.`);
+  toast(`Gün ${state.day} başladı • Araçlar tozlandı & zenginlik sıralaması güncellendi.`);
   updateAll();
 }
 
@@ -1848,65 +2851,137 @@ function renderMessages() {
 }
 
 function drawCar2D(ctx, x, y, w, h, car, timeSec, index) {
-  const bob = Math.sin(timeSec * 3.2 + index) * 1.4;
+  const bob = Math.sin(timeSec * 3.0 + index) * 1.25;
   const cx = x + w * 0.5;
-  const baseY = y + h * 0.74 + bob;
-  const bodyW = Math.min(w * 0.76, 92);
-  const bodyH = Math.max(14, Math.min(h * 0.28, 22));
+  const baseY = y + h * 0.72 + bob;
+  const bodyW = Math.min(w * 0.76, 96);
+  const bodyH = Math.max(14, Math.min(h * 0.27, 22));
   const bx = cx - bodyW * 0.5;
   const by = baseY - bodyH;
   const bodyColor = car.color || "#38bdf8";
+  const cond = getCarCondition(car);
+  const clean = getCarCleanliness(car);
+  const shine = getCarShine(car);
 
-  ctx.fillStyle = "rgba(0,0,0,0.42)";
+  const shGrad = ctx.createRadialGradient(cx, baseY + 3, 2, cx, baseY + 3, bodyW * 0.52);
+  shGrad.addColorStop(0, "rgba(0,0,0,0.55)");
+  shGrad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = shGrad;
   ctx.beginPath();
-  ctx.ellipse(cx, baseY + 3, bodyW * 0.48, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, baseY + 3, bodyW * 0.52, 5.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const isSuvOrVan = /SUV|Minivan|Panelvan|Van/i.test(car.name);
+  const isSuvOrVan = /SUV|Minivan|Panelvan|Van|Pikab|Station Wagon|Roadster/i.test(car.name);
   const cabinW = isSuvOrVan ? bodyW * 0.64 : bodyW * 0.52;
-  const cabinH = isSuvOrVan ? bodyH * 0.68 : bodyH * 0.56;
+  const cabinH = isSuvOrVan ? bodyH * 0.70 : bodyH * 0.58;
   const cabinX = bx + bodyW * 0.2;
   const cabinY = by - cabinH + 1;
 
   ctx.fillStyle = bodyColor;
   ctx.beginPath();
-  ctx.roundRect(cabinX, cabinY, cabinW, cabinH + 2, [6, 8, 1, 1]);
+  ctx.roundRect(cabinX, cabinY, cabinW, cabinH + 2, [7, 9, 1, 1]);
   ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
 
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#0b1320";
   ctx.beginPath();
   ctx.roundRect(cabinX + 4, cabinY + 3, cabinW - 8, Math.max(4, cabinH - 4), [4, 6, 1, 1]);
   ctx.fill();
 
-  ctx.fillStyle = bodyColor;
+  ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cabinX + 7, cabinY + cabinH - 2);
+  ctx.lineTo(cabinX + cabinW * 0.45, cabinY + 4);
+  ctx.stroke();
+
+  const bodyGrad = ctx.createLinearGradient(bx, by, bx, by + bodyH);
+  bodyGrad.addColorStop(0, bodyColor);
+  bodyGrad.addColorStop(0.45, shine >= 60 ? "rgba(255,255,255,0.34)" : "rgba(255,255,255,0.14)");
+  bodyGrad.addColorStop(1, "rgba(0,0,0,0.25)");
+  ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.roundRect(bx, by, bodyW, bodyH, 5);
   ctx.fill();
 
-  ctx.fillStyle = "#fef08a";
-  ctx.fillRect(bx + bodyW - 4, by + 4, 3, 4);
-  ctx.fillStyle = "#ef4444";
-  ctx.fillRect(bx + 1, by + 4, 3, 4);
+  ctx.strokeStyle = shine >= 60 ? "rgba(254,240,138,0.45)" : "rgba(255,255,255,0.22)";
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(bx + 5, by + 3);
+  ctx.lineTo(bx + bodyW - 5, by + 3);
+  ctx.stroke();
 
-  const r = Math.max(4.5, Math.min(7.5, bodyH * 0.34));
+  if (clean < 65) {
+    const dirtAlpha = Math.min(0.65, ((65 - clean) / 65) * 0.65);
+    ctx.fillStyle = `rgba(120, 83, 44, ${dirtAlpha})`;
+    ctx.beginPath();
+    ctx.ellipse(bx + bodyW * 0.25, by + bodyH - 3, 7, 2.5, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(bx + bodyW * 0.55, by + bodyH - 2.5, 9, 2.8, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(bx + bodyW * 0.78, by + bodyH - 3, 6, 2.2, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (cond < 70) {
+    ctx.strokeStyle = "#f87171";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(bx + bodyW * 0.34, by + 2);
+    ctx.lineTo(bx + bodyW * 0.52, by + bodyH - 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = "#fef08a";
+  ctx.fillRect(bx + bodyW - 4, by + 3.5, 3.5, 4.5);
+  ctx.fillStyle = "#ef4444";
+  ctx.fillRect(bx + 0.5, by + 3.5, 3.5, 4.5);
+
+  const r = Math.max(4.8, Math.min(7.8, bodyH * 0.35));
   const wx1 = bx + bodyW * 0.24;
   const wx2 = bx + bodyW * 0.76;
   const wy = by + bodyH;
   [wx1, wx2].forEach(wx => {
-    ctx.fillStyle = "#090d12";
+    ctx.fillStyle = "#070a0f";
     ctx.beginPath();
     ctx.arc(wx, wy, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = clean < 50 ? "#92400e" : "#475569";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.fillStyle = "#e2e8f0";
     ctx.beginPath();
-    ctx.arc(wx, wy, r * 0.42, 0, Math.PI * 2);
+    ctx.arc(wx, wy, r * 0.44, 0, Math.PI * 2);
     ctx.fill();
   });
+
+  if (shine >= 60) {
+    const sparklePulse = 0.5 + 0.5 * Math.sin(timeSec * 5 + index * 1.7);
+    const sx = bx + bodyW * (0.32 + 0.36 * ((Math.sin(timeSec * 1.4 + index) + 1) * 0.5));
+    const sy = by - 2;
+    ctx.save();
+    ctx.globalAlpha = 0.35 + sparklePulse * 0.65;
+    ctx.fillStyle = "#fef08a";
+    ctx.font = "bold 11px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("✦", sx, sy);
+    ctx.restore();
+  }
+
+  ctx.fillStyle = clean >= 75 ? "#38bdf8" : clean >= 45 ? "#fbbf24" : "#d97706";
+  ctx.font = "bold 8px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillText(shine >= 65 ? `✨%${clean}` : `💧%${clean}`, cx, y + 12);
+
+  ctx.fillStyle = cond >= 80 ? "#4ade80" : cond >= 55 ? "#fbbf24" : "#f87171";
+  ctx.font = "bold 9px system-ui";
+  ctx.textAlign = "right";
+  ctx.fillText(`%${cond}`, x + w - 6, y + 12);
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 10px system-ui";
   ctx.textAlign = "center";
-  ctx.fillText(car.name.replace(/^\d{4}\s*/, "").slice(0, 16), cx, y + h - 6);
+  ctx.fillText(car.name.replace(/^\d{4}\s*/, "").slice(0, 17), cx, y + h - 5);
   ctx.textAlign = "left";
 }
 
@@ -1922,18 +2997,31 @@ function drawGalleryScene(timeMs) {
   const t = timeMs / 1000;
   const w = rect.width, h = rect.height;
 
-  ctx.fillStyle = "#0e1520";
+  ctx.fillStyle = "#0a0f17";
   ctx.fillRect(0, 0, w, h);
 
   const wallH = h * 0.52;
   const wallGrad = ctx.createLinearGradient(0, 36, 0, 36 + wallH);
-  wallGrad.addColorStop(0, "#192536");
-  wallGrad.addColorStop(1, "#121b28");
+  wallGrad.addColorStop(0, "#1c2a3e");
+  wallGrad.addColorStop(1, "#111926");
   ctx.fillStyle = wallGrad;
   ctx.fillRect(14, 36, w - 28, wallH);
 
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+  ctx.lineWidth = 1;
+  for (let p = 1; p < 4; p++) {
+    const px = 14 + ((w - 28) / 4) * p;
+    ctx.beginPath();
+    ctx.moveTo(px, 42);
+    ctx.lineTo(px, 36 + wallH);
+    ctx.stroke();
+  }
+
   const floorY = 36 + wallH;
-  ctx.fillStyle = "#1e2b3d";
+  const floorGrad = ctx.createLinearGradient(0, floorY, 0, h - 10);
+  floorGrad.addColorStop(0, "#223146");
+  floorGrad.addColorStop(1, "#141d2b");
+  ctx.fillStyle = floorGrad;
   ctx.fillRect(14, floorY, w - 28, h - floorY - 10);
 
   ctx.strokeStyle = "rgba(148,163,184,0.12)";
@@ -1949,7 +3037,7 @@ function drawGalleryScene(timeMs) {
   const spotCount = 3;
   for (let s = 0; s < spotCount; s++) {
     const sx = 14 + ((w - 28) / (spotCount + 1)) * (s + 1);
-    const pulse = 0.08 + Math.sin(t * 2.2 + s) * 0.025;
+    const pulse = 0.09 + Math.sin(t * 2.2 + s) * 0.025;
     const cone = ctx.createRadialGradient(sx, 44, 4, sx, floorY + 12, Math.max(70, w * 0.22));
     cone.addColorStop(0, `rgba(253, 224, 71, ${pulse * 2.2})`);
     cone.addColorStop(1, "rgba(253, 224, 71, 0)");
@@ -1977,6 +3065,8 @@ function drawGalleryScene(timeMs) {
     ctx.fillText(`ORTAK %${state.gallery.mySharePercent}`, px - 30, py + 24);
   }
 
+  syncShowcaseSlots();
+  slotHitboxes = [];
   const slots = state.gallery.slots;
   const cols = Math.min(3, Math.max(2, slots));
   const rows = Math.ceil(slots / cols);
@@ -1993,23 +3083,47 @@ function drawGalleryScene(timeMs) {
     const y = startY + r * (slotH + 8);
     if (y + slotH > h - 6) break;
 
-    const car = state.inventory[i];
-    ctx.fillStyle = car ? "rgba(25, 42, 65, 0.9)" : "rgba(18, 26, 38, 0.72)";
-    ctx.strokeStyle = car ? "#38bdf8" : "#334155";
-    ctx.lineWidth = 1.4;
+    const assignedId = state.showcaseSlots[i];
+    const car = assignedId ? state.inventory.find(item => String(item.id) === String(assignedId)) : null;
+    slotHitboxes.push({ index: i, x, y, w: slotW, h: slotH, carId: car ? car.id : null });
+
+    const isSelected = selectedSlotIndex === i;
+    const isHoverTarget = dragState.active && dragState.moved && dragState.hoverSlot === i;
+    ctx.fillStyle = isHoverTarget
+      ? "rgba(56, 189, 248, 0.22)"
+      : (car ? "rgba(25, 42, 65, 0.92)" : "rgba(18, 26, 38, 0.74)");
+    ctx.strokeStyle = isHoverTarget ? "#4ade80" : (isSelected ? "#fbbf24" : (car ? "#38bdf8" : "#334155"));
+    ctx.lineWidth = isHoverTarget || isSelected ? 2.4 : 1.4;
     ctx.beginPath();
     ctx.roundRect(x, y, slotW, slotH, 8);
     ctx.fill();
     ctx.stroke();
 
-    if (car) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "bold 9px system-ui";
+    ctx.fillText(`#${i + 1}`, x + 6, y + 12);
+
+    const isBeingDragged = dragState.active && dragState.moved && dragState.fromSlot === i;
+    if (car && !isBeingDragged) {
       drawCar2D(ctx, x, y, slotW, slotH, car, t, i);
-    } else {
+    } else if (!car) {
       ctx.fillStyle = "#64748b";
       ctx.font = "600 10px system-ui";
       ctx.textAlign = "center";
-      ctx.fillText(`Vitrin #${i + 1} (Boş)`, x + slotW * 0.5, y + slotH * 0.54);
+      ctx.fillText(`Vitrin #${i + 1} (Boş)`, x + slotW * 0.5, y + slotH * 0.56);
       ctx.textAlign = "left";
+    }
+  }
+
+  if (dragState.active && dragState.moved && dragState.carId) {
+    const draggedCar = state.inventory.find(c => String(c.id) === String(dragState.carId));
+    if (draggedCar) {
+      const ghostW = Math.min(130, Math.max(95, slotW * 0.9));
+      const ghostH = Math.min(82, Math.max(60, slotH * 0.92));
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      drawCar2D(ctx, dragState.curX - ghostW * 0.5, dragState.curY - ghostH * 0.5, ghostW, ghostH, draggedCar, t, 0);
+      ctx.restore();
     }
   }
 
@@ -2031,12 +3145,90 @@ function drawGalleryScene(timeMs) {
   }
 }
 
+const gameCanvas = document.getElementById("gameCanvas");
+gameCanvas.addEventListener("pointerdown", (e) => {
+  const rect = gameCanvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const hit = slotHitboxes.find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+  if (!hit || !hit.carId) return;
+
+  dragState = {
+    active: true,
+    pointerId: e.pointerId,
+    fromSlot: hit.index,
+    carId: hit.carId,
+    startX: px,
+    startY: py,
+    curX: px,
+    curY: py,
+    hoverSlot: hit.index,
+    moved: false
+  };
+  gameCanvas.setPointerCapture(e.pointerId);
+});
+
+gameCanvas.addEventListener("pointermove", (e) => {
+  if (!dragState.active || dragState.pointerId !== e.pointerId) return;
+  const rect = gameCanvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  dragState.curX = px;
+  dragState.curY = py;
+  if (Math.hypot(px - dragState.startX, py - dragState.startY) > 7) {
+    dragState.moved = true;
+    gameCanvas.classList.add("dragging");
+  }
+  const target = slotHitboxes.find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+  dragState.hoverSlot = target ? target.index : null;
+});
+
+gameCanvas.addEventListener("pointerup", (e) => {
+  const rect = gameCanvas.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+
+  if (dragState.active && dragState.pointerId === e.pointerId) {
+    const wasDrag = dragState.moved;
+    const fromSlot = dragState.fromSlot;
+    const carId = dragState.carId;
+    const dropTarget = slotHitboxes.find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+
+    dragState.active = false;
+    dragState.moved = false;
+    gameCanvas.classList.remove("dragging");
+    if (gameCanvas.hasPointerCapture(e.pointerId)) {
+      gameCanvas.releasePointerCapture(e.pointerId);
+    }
+
+    if (wasDrag) {
+      if (dropTarget && dropTarget.index !== fromSlot) {
+        selectedSlotIndex = dropTarget.index;
+        assignCarToSlot(carId, dropTarget.index);
+        toast(`Araç Vitrin #${dropTarget.index + 1} slotuna yerleştirildi!`);
+      }
+      return;
+    }
+  }
+
+  const hit = slotHitboxes.find(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h);
+  if (!hit) return;
+  selectedSlotIndex = hit.index;
+  if (hit.carId) {
+    openCarDetailModal(hit.carId, hit.index);
+  } else {
+    toast(`Vitrin #${hit.index + 1} boş. Araç sürükleyip bırakabilir veya Galerim sekmesinden ekleyebilirsin.`);
+  }
+});
+
 function renderLoop(now) {
   drawGalleryScene(now || 0);
   requestAnimationFrame(renderLoop);
 }
 
 function updateAll() {
+  syncShowcaseSlots();
+  refreshWealthLeaderboard(false);
   updateTopBar();
   renderTab();
   renderMessages();
@@ -2045,10 +3237,13 @@ function updateAll() {
 (() => {
   const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
   if (saved.username) state.username = saved.username;
+  if (saved.gmail) state.gmailEmail = saved.gmail;
+  if (saved.authMethod) state.authMethod = saved.authMethod;
   updateAll();
   requestAnimationFrame(renderLoop);
   if (saved.url && saved.key && window.supabase) {
     document.getElementById("cfg-username").value = saved.username;
+    document.getElementById("cfg-gmail").value = saved.gmail || "";
     document.getElementById("cfg-url").value = saved.url;
     document.getElementById("cfg-key").value = saved.key;
     saveAndConnect();
