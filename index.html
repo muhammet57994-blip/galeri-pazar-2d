@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Galeri & Pazar 2D Online (v1.2)</title>
+<title>Galeri & Pazar 2D Online (v1.3)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -202,7 +202,7 @@
 
 <div id="chat-bar">
   <button class="secondary" onclick="toggleChat()">Sohbet</button>
-  <div id="last-msg">Sistem: Favori ilan butonu ve yeni teklif sesli/görsel uyarısı aktif.</div>
+  <div id="last-msg">Sistem: v1.3 Anonymous Auth kimlik doğrulaması aktif.</div>
 </div>
 
 <div id="chat-drawer">
@@ -309,7 +309,7 @@
 
 <div id="net-modal" class="modal-backdrop">
   <div class="modal-box">
-    <strong style="font-size:14px;">Supabase Canlı Bağlantı Ayarları</strong>
+    <strong style="font-size:14px;">Supabase Canlı Bağlantı & Anonymous Auth</strong>
     <label>Kullanıcı Adı
       <input id="cfg-username" placeholder="Örn: Galeri38">
     </label>
@@ -319,9 +319,10 @@
     <label>Supabase Anon Key
       <input id="cfg-key" placeholder="eyJhbGciOi...">
     </label>
+    <div class="card-sub">Bağlantı sırasında <code>supabase.auth.signInAnonymously()</code> ile oturum açılır.</div>
     <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
       <button class="secondary" onclick="closeNetModal()">Kapat</button>
-      <button class="success" onclick="saveAndConnect()">Bağlan ve Kaydet</button>
+      <button class="success" onclick="saveAndConnect()">Anonim Giriş & Bağlan</button>
     </div>
   </div>
 </div>
@@ -393,6 +394,7 @@ let pendingTradeListingId = null;
 
 const state = {
   connected: false,
+  authUserId: null,
   profileId: null,
   username: "Oyuncu_" + Math.floor(100 + Math.random() * 900),
   day: 1,
@@ -441,7 +443,7 @@ const state = {
     { name: "SelinTicaret", online: true, level: 6 }
   ],
   messages: [
-    { sender_name: "Sistem", content: "v1.2: İlan favorilere ekleme ve yeni teklif sesli/görsel uyarısı aktif." }
+    { sender_name: "Sistem", content: "v1.3: Anonymous Auth oturum bağlama aktif." }
   ]
 };
 
@@ -885,6 +887,20 @@ function closeNetModal() {
   document.getElementById("net-modal").classList.remove("open");
 }
 
+async function signInAnonymousSession() {
+  if (!sb || !sb.auth) throw new Error("Supabase Auth istemcisi bulunamadı.");
+  const { data: sessionData } = await sb.auth.getSession();
+  if (sessionData && sessionData.session && sessionData.session.user) {
+    state.authUserId = sessionData.session.user.id;
+    return state.authUserId;
+  }
+  const { data: anonData, error: anonError } = await sb.auth.signInAnonymously();
+  if (anonError) throw anonError;
+  if (!anonData || !anonData.user) throw new Error("Anonim oturum oluşturulamadı.");
+  state.authUserId = anonData.user.id;
+  return state.authUserId;
+}
+
 async function saveAndConnect() {
   const username = (document.getElementById("cfg-username").value || "").trim();
   const url = (document.getElementById("cfg-url").value || "").trim();
@@ -896,23 +912,27 @@ async function saveAndConnect() {
 
   if (!url || !key || !window.supabase) {
     state.connected = false;
+    state.authUserId = null;
     updateAll();
     return toast("Yerel modda devam ediliyor.");
   }
 
   try {
-    sb = window.supabase.createClient(url, key);
+    sb = window.supabase.createClient(url, key, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+    await signInAnonymousSession();
     await ensureProfile();
     await fetchInitialOnlineData();
     subscribeRealtime();
     state.connected = true;
     AudioFX.buy();
-    toast(`${state.username} olarak canlı sunucuya bağlandı!`);
+    toast(`${state.username} anonim oturumla bağlandı!`);
     updateAll();
   } catch (err) {
     state.connected = false;
     AudioFX.warn();
-    toast("Bağlantı hatası: " + (err.message || "Tabloları kontrol et."));
+    toast("Bağlantı/Auth hatası: " + (err.message || "Anonymous Sign-ins aktif mi kontrol et."));
     updateAll();
   }
 }
@@ -1035,7 +1055,7 @@ async function refreshGalleriesAndRentals() {
 
 function subscribeRealtime() {
   if (realtimeChannel) sb.removeChannel(realtimeChannel);
-  realtimeChannel = sb.channel("galeri-pazar-v12")
+  realtimeChannel = sb.channel("galeri-pazar-v13")
     .on("postgres_changes", { event: "*", schema: "public", table: "market_listings" }, async () => {
       await refreshMarketListings();
       if (state.activeTab === "market") renderMarketListOnly();
@@ -1088,7 +1108,9 @@ function subscribeRealtime() {
 
 function updateTopBar() {
   const onEl = document.getElementById("ui-online");
-  onEl.textContent = state.connected ? `Canlı: ${state.username}` : `Yerel: ${state.username}`;
+  onEl.textContent = state.connected
+    ? `AnonAuth: ${state.username}`
+    : `Yerel: ${state.username}`;
   onEl.classList.toggle("connected", state.connected);
   document.getElementById("ui-lvl").textContent = `Lv.${state.level} (${state.xp}/${state.level * 100} XP)`;
   document.getElementById("ui-money").textContent = formatMoney(state.money);
