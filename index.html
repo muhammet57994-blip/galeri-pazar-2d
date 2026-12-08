@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Galeri & Pazar 2D Online (v1.9)</title>
+<title>Galeri & Pazar 2D Online (v2.0 Gerçek Oyuncular)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -249,6 +249,10 @@
     background: #101722; border: 1px solid #28364a; border-radius: 8px;
     padding: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 12px;
   }
+  .progress-track { height: 8px; border-radius: 999px; background: #253247; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg,#38bdf8,#4ade80); transition: width .25s; }
+  .feature-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  @media (max-width:680px) { .feature-grid { grid-template-columns: 1fr; } }
 
   #toast {
     position: fixed; top: 58px; right: 14px; background: #1e293b; border: 1px solid #fbbf24;
@@ -313,6 +317,8 @@
       <button class="tab-btn" data-tab="leaderboard" onclick="setTab('leaderboard')">Zenginlik</button>
       <button class="tab-btn" data-tab="rentshare" onclick="setTab('rentshare')">Ortak & Kira</button>
       <button class="tab-btn" data-tab="social" onclick="setTab('social')">Arkadaşlar</button>
+      <button class="tab-btn" data-tab="missions" onclick="setTab('missions')">Görevler</button>
+      <button class="tab-btn" data-tab="admin" onclick="setTab('admin')">Kayıt / Yönetim</button>
     </div>
     <div id="tab-content"></div>
   </div>
@@ -490,17 +496,22 @@
     <label>Gmail Adresin (Yerel/Profil Hesabı)
       <input id="cfg-gmail" type="email" placeholder="ornek@gmail.com">
     </label>
+    <label>E-posta Şifresi
+      <input id="cfg-password" type="password" autocomplete="current-password" placeholder="En az 6 karakter">
+    </label>
     <label>Supabase Project URL
       <input id="cfg-url" placeholder="https://xxxx.supabase.co">
     </label>
     <label>Supabase Anon Key
       <input id="cfg-key" placeholder="eyJhbGciOi...">
     </label>
-    <div class="card-sub">Google OAuth ile Gmail girişi için Supabase Dashboard'da <strong>Google Provider</strong> aktif olmalıdır; URL/Key yoksa Gmail profilinle anında giriş yapılır.</div>
+    <div class="card-sub">Google OAuth için Supabase Dashboard'da Google Provider aktif olmalıdır. E-posta hesabı için önce kayıt ol, sonra giriş yap.</div>
     <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap; margin-top:4px;">
       <button class="secondary" onclick="closeNetModal()">Kapat</button>
+      <button class="secondary" onclick="signInWithEmail()">E-posta ile Giriş</button>
+      <button class="success" onclick="signUpWithEmail()">E-posta ile Kayıt</button>
       <button class="gmail" onclick="signInWithGmail()">Gmail ile Giriş Yap</button>
-      <button class="success" onclick="saveAndConnect()">Bağlan / Kaydet</button>
+      <button class="secondary" onclick="saveAndConnect()">Bağlantıyı Yenile</button>
     </div>
   </div>
 </div>
@@ -628,11 +639,7 @@ const state = {
   installments: [],
   tradeOffers: [],
   auctionBids: [],
-  wealthBoard: [
-    { name: "Bot_KuzeyGaleri", netWorth: 118500, level: 7, isBot: true },
-    { name: "Bot_MertOto", netWorth: 84200, level: 5, isBot: true },
-    { name: "Bot_AnadoluCar", netWorth: 62900, level: 4, isBot: true }
-  ],
+  wealthBoard: [],
   lastLeaderboardUpdateDay: 1,
   gallery: {
     id: null, owned: false, name: "Merkez Galeri", isShared: false, partner: null,
@@ -645,11 +652,25 @@ const state = {
     { id: "offer-1", owner_name: "EdirneOto", gallery_name: "Cadde Üstü Galeri #4", daily_rent: 1500, slots: 4 },
     { id: "offer-2", owner_name: "TrakyaYatırım", gallery_name: "Liman Yakını Galeri #7", daily_rent: 2400, slots: 6 }
   ],
+  missions: [
+    { id: "m-market", title: "Pazar Gözlemcisi", desc: "Pazarı aç ve bir ilanı favorile.", goal: 1, progress: 0, reward: 500, done: false },
+    { id: "m-gallery", title: "Galeri Sahibi", desc: "Galerini satın al veya bir vitrin büyüt.", goal: 1, progress: 0, reward: 1500, done: false },
+    { id: "m-care", title: "Bakım Ustası", desc: "Bir araca bakım uygula.", goal: 1, progress: 0, reward: 800, done: false }
+  ],
+  decorations: [
+    { id: "plant", name: "Salon Bitkisi", price: 1200, icon: "🪴", owned: false },
+    { id: "neon", name: "Neon Galeri Tabelası", price: 3500, icon: "💡", owned: false },
+    { id: "sofa", name: "Müşteri Koltuğu", price: 2200, icon: "🛋️", owned: false }
+  ],
+  achievements: [],
+  stats: { sales: 0, purchases: 0, care: 0, visits: 0 },
   inventory: [
     { id: "inv-1", name: "2018 Şehir Hatchback", value: 11000, condition: 84, cleanliness: 88, shine: 72, listed: false, color: "#38bdf8" },
     { id: "inv-2", name: "2020 Kompakt Sedan", value: 14500, condition: 62, cleanliness: 44, shine: 15, listed: false, color: "#f59e0b" }
   ],
   market: [
+    /* Gerçek oyuncu pazarı: ilanlar Supabase'den yüklenir. */
+  /*
     {
       id: "loc-1", seller_id: null, seller_name: "EmreGaleri", item_name: "2019 Kasa Minivan",
       condition: 76, cleanliness: 70, shine: 25, price: 13000, auction_start: 10500, highest_bid: 10500, highest_bidder: null,
@@ -660,7 +681,7 @@ const state = {
       condition: 94, cleanliness: 95, shine: 80, price: 22500, auction_start: 19000, highest_bid: 19000, highest_bidder: null,
       auctionEndsAt: Date.now() + 140 * 1000
     }
-  ],
+  */],
   friends: [
     { name: "EmreGaleri", online: true, level: 4 },
     { name: "SelinTicaret", online: true, level: 6 }
@@ -724,6 +745,7 @@ async function washCar(carId) {
   state.money -= WASH_COST;
   car.cleanliness = 100;
   car.shine = Math.min(100, getCarShine(car) + 12);
+  state.stats.care = (state.stats.care || 0) + 1; advanceMission("m-care");
   addXP(8);
   await syncProfileToCloud();
   AudioFX.wash();
@@ -752,6 +774,7 @@ async function polishCar(carId) {
   state.money -= POLISH_COST;
   car.cleanliness = 100;
   car.shine = 100;
+  state.stats.care = (state.stats.care || 0) + 1; advanceMission("m-care");
   addXP(14);
   await syncProfileToCloud();
   AudioFX.polish();
@@ -798,7 +821,8 @@ function refreshWealthLeaderboard(forceDayUpdate = false) {
 
 let botAccumulatorSec = 0;
 function runMarketBotsTick(deltaSec) {
-  if (state.timeSpeed <= 0) return;
+  // Bot ekonomisi kaldırıldı; pazar yalnızca Supabase'deki gerçek ilanlardan beslenir.
+  return;
   botAccumulatorSec += deltaSec * state.timeSpeed;
   if (botAccumulatorSec < 9) return;
   botAccumulatorSec = 0;
@@ -1239,6 +1263,7 @@ function toggleFavorite(listingId) {
     toast("İlan favorilerden çıkarıldı.");
   } else {
     state.favorites.push(key);
+    advanceMission("m-market");
     AudioFX.buy();
     toast("İlan favorilere eklendi!");
   }
@@ -1452,6 +1477,7 @@ async function upgradeGallerySlots() {
   state.money -= cost;
   state.gallery.slots += 1;
   state.gallery.slotUpgrades += 1;
+  advanceMission("m-gallery");
 
   if (state.connected && sb && state.gallery.id) {
     await sb.from("galleries").update({ slots: state.gallery.slots }).eq("id", state.gallery.id);
@@ -1775,7 +1801,7 @@ function openNetModal() {
   const saved = safeJsonParse(localStorage.getItem(CFG_KEY), {});
   document.getElementById("cfg-username").value = saved.username || state.username;
   document.getElementById("cfg-gmail").value = saved.gmail || state.gmailEmail || "";
-  document.getElementById("cfg-url").value = saved.url || "";
+  document.getElementById("cfg-url").value = saved.url || "https://rziucfdvnmjffsvaspxq.supabase.co";
   document.getElementById("cfg-key").value = saved.key || "";
   document.getElementById("net-modal").classList.add("open");
 }
@@ -1790,11 +1816,47 @@ async function signInAnonymousSession() {
     state.authUserId = sessionData.session.user.id;
     return state.authUserId;
   }
-  const { data: anonData, error: anonError } = await sb.auth.signInAnonymously();
-  if (anonError) throw anonError;
-  if (!anonData || !anonData.user) throw new Error("Anonim oturum oluşturulamadı.");
-  state.authUserId = anonData.user.id;
-  return state.authUserId;
+  throw new Error("Önce e-posta veya Google hesabıyla giriş yapmalısın.");
+}
+
+async function connectClient(url, key) {
+  if (!url || !key || !window.supabase) throw new Error("Supabase URL ve anon key gerekli.");
+  sb = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+  await signInAnonymousSession();
+  await ensureProfile(); await fetchInitialOnlineData(); subscribeRealtime();
+  state.connected = true; updateAll();
+}
+
+async function signInWithEmail() {
+  const email = (document.getElementById("cfg-gmail").value || "").trim();
+  const password = document.getElementById("cfg-password").value || "";
+  const url = (document.getElementById("cfg-url").value || "").trim();
+  const key = (document.getElementById("cfg-key").value || "").trim();
+  if (!email || !email.includes("@") || password.length < 6) return toast("Geçerli e-posta ve en az 6 karakterli şifre gir.");
+  try {
+    sb = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    state.authMethod = "email"; state.gmailEmail = email; state.username = (document.getElementById("cfg-username").value || email.split("@")[0]).trim();
+    state.authUserId = data.user.id; await ensureProfile(); await fetchInitialOnlineData(); subscribeRealtime(); state.connected = true;
+    localStorage.setItem(CFG_KEY, JSON.stringify({ username: state.username, gmail: email, url, key, authMethod: "email" }));
+    closeNetModal(); updateAll(); toast("E-posta hesabıyla giriş yapıldı.");
+  } catch (err) { toast("E-posta girişi başarısız: " + (err.message || "bilinmeyen hata")); }
+}
+
+async function signUpWithEmail() {
+  const email = (document.getElementById("cfg-gmail").value || "").trim();
+  const password = document.getElementById("cfg-password").value || "";
+  const url = (document.getElementById("cfg-url").value || "").trim();
+  const key = (document.getElementById("cfg-key").value || "").trim();
+  const username = (document.getElementById("cfg-username").value || email.split("@")[0]).trim();
+  if (!email || !email.includes("@") || password.length < 6) return toast("Geçerli e-posta ve en az 6 karakterli şifre gir.");
+  try {
+    sb = window.supabase.createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+    const { error } = await sb.auth.signUp({ email, password, options: { data: { user_name: username, full_name: username } } });
+    if (error) throw error;
+    toast("Kayıt oluşturuldu. E-posta doğrulamasını tamamlayıp giriş yap.");
+  } catch (err) { toast("Kayıt başarısız: " + (err.message || "bilinmeyen hata")); }
 }
 
 async function saveAndConnect() {
@@ -1830,17 +1892,17 @@ async function saveAndConnect() {
   } catch (err) {
     state.connected = false;
     AudioFX.warn();
-    toast("Bağlantı/Auth hatası: " + (err.message || "Anonymous Sign-ins aktif mi kontrol et."));
+    toast("Bağlantı/Auth hatası: " + (err.message || "Önce hesabınla giriş yap."));
     updateAll();
   }
 }
 
 async function ensureProfile() {
-  let { data, error } = await sb.from("profiles").select("*").eq("username", state.username).maybeSingle();
+  let { data, error } = await sb.from("profiles").select("*").eq("id", state.authUserId).maybeSingle();
   if (error) throw error;
   if (!data) {
     const ins = await sb.from("profiles").insert({
-      username: state.username, balance: state.money, xp: state.xp, level: state.level, tax_debt: state.taxDebt
+      id: state.authUserId, username: state.username, display_name: state.username, balance: state.money, xp: state.xp, level: state.level, tax_debt: state.taxDebt
     }).select().single();
     if (ins.error) throw ins.error;
     data = ins.data;
@@ -1897,6 +1959,8 @@ async function refreshMarketListings() {
 
 async function fetchInitialOnlineData() {
   await refreshMarketListings();
+  const invRes = await sb.from("inventory").select("*").eq("owner_id", state.authUserId).order("created_at", { ascending: true });
+  if (!invRes.error && invRes.data) state.inventory = invRes.data;
   const bRes = await sb.from("auction_bids").select("*").order("created_at", { ascending: false }).limit(80);
   if (!bRes.error && bRes.data) state.auctionBids = bRes.data;
 
@@ -1911,8 +1975,7 @@ async function fetchInitialOnlineData() {
       level: Number(p.level || 1),
       isBot: false
     }));
-    const bots = state.wealthBoard.filter(b => b.isBot);
-    state.wealthBoard = [...cloudEntries, ...bots];
+    state.wealthBoard = cloudEntries;
     refreshWealthLeaderboard(false);
   }
 
@@ -2057,8 +2120,67 @@ function updateTopBar() {
   document.getElementById("gallery-status-tag").textContent = gText;
 }
 
+function saveLocalProgress() {
+  localStorage.setItem("gallery_pazar_progress_v2", JSON.stringify({
+    money: state.money, xp: state.xp, level: state.level, taxDebt: state.taxDebt,
+    inventory: state.inventory, gallery: state.gallery, showcaseSlots: state.showcaseSlots,
+    missions: state.missions, decorations: state.decorations, achievements: state.achievements,
+    stats: state.stats, friends: state.friends
+  }));
+}
+
+function loadLocalProgress() {
+  const saved = safeJsonParse(localStorage.getItem("gallery_pazar_progress_v2"), null);
+  if (!saved) return;
+  ["money","xp","level","taxDebt","inventory","gallery","showcaseSlots","missions","decorations","achievements","stats","friends"].forEach(k => {
+    if (saved[k] !== undefined) state[k] = saved[k];
+  });
+}
+
+function advanceMission(id, amount = 1) {
+  const mission = state.missions.find(m => m.id === id);
+  if (!mission || mission.done) return;
+  mission.progress = Math.min(mission.goal, mission.progress + amount);
+  if (mission.progress >= mission.goal) toast(`Görev hazır: ${mission.title}`);
+  saveLocalProgress();
+}
+
+function claimMission(id) {
+  const mission = state.missions.find(m => m.id === id);
+  if (!mission || mission.done || mission.progress < mission.goal) return;
+  mission.done = true;
+  state.money += mission.reward;
+  addXP(20);
+  state.achievements.push(mission.title);
+  AudioFX.buy();
+  toast(`${mission.title} tamamlandı: +${formatMoney(mission.reward)}`);
+  saveLocalProgress(); updateAll();
+}
+
+function buyDecoration(id) {
+  const item = state.decorations.find(d => d.id === id);
+  if (!item || item.owned) return;
+  if (state.money < item.price) return toast("Dekorasyon için bakiye yetersiz.");
+  state.money -= item.price; item.owned = true;
+  AudioFX.buy(); saveLocalProgress(); updateAll();
+}
+
+function exportSave() {
+  saveLocalProgress();
+  const blob = new Blob([localStorage.getItem("gallery_pazar_progress_v2")], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = "galeri-pazar-kayit.json"; a.click();
+  URL.revokeObjectURL(url); toast("Kayıt dosyası indirildi.");
+}
+
+function resetLocalProgress() {
+  if (!confirm("Yerel kayıt ve ilerleme silinsin mi?")) return;
+  localStorage.removeItem("gallery_pazar_progress_v2"); location.reload();
+}
+
 function setTab(tab) {
   state.activeTab = tab;
+  state.stats.visits = (state.stats.visits || 0) + 1;
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   renderTab();
 }
@@ -2134,7 +2256,7 @@ function renderTab() {
     const topActionBar = document.createElement("div");
     topActionBar.className = "section-header-bar";
     topActionBar.innerHTML = `
-      <div class="card-sub">Aktif İlanlar: <strong>${state.market.length}</strong> • Pazar Botları Aktif</div>
+      <div class="card-sub">Aktif İlanlar: <strong>${state.market.length}</strong> • Gerçek Oyuncu Pazarı</div>
       <button class="success" onclick="openCreateListingModal()">+ Yeni İlan Aç</button>`;
     box.appendChild(topActionBar);
 
@@ -2246,6 +2368,11 @@ function renderTab() {
       </div>
       <button class="success" onclick="openAddCarModal()">+ Araç Seç / Ekle</button>`;
     box.appendChild(addCard);
+
+    const decorCard = document.createElement("div");
+    decorCard.className = "card";
+    decorCard.innerHTML = `<div class="card-info"><div class="card-title">Galeri Dekorasyonu</div><div class="card-sub">Dekorlar müşteri ilgisini ve galeri değerini artırır.</div></div><div class="feature-grid">${state.decorations.map(d => `<button class="${d.owned ? "secondary" : "purple"}" onclick="buyDecoration('${d.id}')" ${d.owned ? "disabled" : ""}>${d.icon} ${escapeHTML(d.name)} ${d.owned ? "✓" : formatMoney(d.price)}</button>`).join("")}</div>`;
+    box.appendChild(decorCard);
 
     state.inventory.forEach(car => {
       const cond = getCarCondition(car);
@@ -2369,6 +2496,24 @@ function renderTab() {
         <button class="secondary" onclick="dmFriend(decodeURIComponent('${encodeURIComponent(f.name)}'))">Mesaj At</button>`;
       box.appendChild(fc);
     });
+  }
+
+  else if (state.activeTab === "missions") {
+    const intro = document.createElement("div"); intro.className = "section-header-bar";
+    intro.innerHTML = `<div class="card-sub">Görevler, başarımlar ve ödüller • Tamamlanan başarı: <strong>${state.achievements.length}</strong></div><div class="pill lvl">Lv.${state.level}</div>`;
+    box.appendChild(intro);
+    state.missions.forEach(m => {
+      const pct = Math.round((m.progress / m.goal) * 100);
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<div class="card-info"><div class="card-title">${m.done ? "✅" : "🎯"} ${escapeHTML(m.title)}</div><div class="card-sub">${escapeHTML(m.desc)} • Ödül: ${formatMoney(m.reward)}</div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div><button class="${m.progress >= m.goal && !m.done ? "success" : "secondary"}" onclick="claimMission('${m.id}')" ${m.progress < m.goal || m.done ? "disabled" : ""}>${m.done ? "Tamamlandı" : m.progress >= m.goal ? "Ödülü Al" : `${m.progress}/${m.goal}`}</button>`;
+      box.appendChild(card);
+    });
+  }
+
+  else if (state.activeTab === "admin") {
+    const admin = document.createElement("div"); admin.className = "feature-grid";
+    admin.innerHTML = `<div class="card"><div class="card-title">👤 Hesap ve senkronizasyon</div><div class="card-sub">${state.connected ? "Supabase çevrimiçi" : "Yerel kayıt modu"}. Gmail / Supabase bağlantısı üst menüden yönetilir.</div><button onclick="openNetModal()">Bağlantıyı Yönet</button></div><div class="card"><div class="card-title">💾 Kayıt yönetimi</div><div class="card-sub">İlerlemeyi tarayıcıda sakla veya yedekle.</div><button class="success" onclick="exportSave()">Kayıt İndir</button> <button class="secondary" onclick="resetLocalProgress()">Yerel Kaydı Sıfırla</button></div><div class="card"><div class="card-title">📊 Oyun istatistikleri</div><div class="card-sub">Pazar alışverişi: ${state.stats.purchases || 0} • Satış: ${state.stats.sales || 0} • Bakım: ${state.stats.care || 0} • Ziyaret: ${state.stats.visits || 0}</div></div><div class="card"><div class="card-title">🚗 Araç kataloğu</div><div class="card-sub">Mevcut katalogda hatchback, sedan, SUV, minivan, coupe, panelvan, station wagon, roadster ve pikap modelleri bulunuyor.</div><button class="purple" onclick="openAddCarModal()">Yeni Model Ekle</button></div>`;
+    box.appendChild(admin);
   }
 }
 
@@ -2603,7 +2748,7 @@ async function buyMarketItem(listingId) {
     }
   }
   const item = state.market.find(m => String(m.id) === String(listingId));
-  if (item) await finalizePurchase(item, Number(item.price), false);
+  if (item) { await finalizePurchase(item, Number(item.price), false); state.stats.purchases = (state.stats.purchases || 0) + 1; }
 }
 
 async function cancelListing(listingId) {
@@ -2627,6 +2772,7 @@ async function quickSell(invId) {
   state.money += net;
   state.taxDebt += tax;
   state.inventory.splice(idx, 1);
+  state.stats.sales = (state.stats.sales || 0) + 1;
   if (selectedSlotIndex === idx) selectedSlotIndex = null;
   addXP(30);
   await syncProfileToCloud();
@@ -2644,6 +2790,7 @@ async function openSoloGallery() {
   state.gallery.partner = null;
   state.gallery.mySharePercent = 100;
   state.gallery.partnerSharePercent = 0;
+  advanceMission("m-gallery");
 
   if (state.connected && sb) {
     const ins = await sb.from("galleries").insert({
@@ -3289,6 +3436,7 @@ function updateAll() {
 }
 
 (() => {
+  loadLocalProgress();
   const saved = safeJsonParse(localStorage.getItem(CFG_KEY), {});
   if (saved.username) state.username = saved.username;
   if (saved.gmail) state.gmailEmail = saved.gmail;
@@ -3303,6 +3451,7 @@ function updateAll() {
     onboarding.classList.add("hidden");
   });
   requestAnimationFrame(renderLoop);
+  setInterval(saveLocalProgress, 30000);
   if (saved.url && saved.key && window.supabase) {
     document.getElementById("cfg-username").value = saved.username;
     document.getElementById("cfg-gmail").value = saved.gmail || "";
