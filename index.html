@@ -2,17 +2,18 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Galeri & Pazar 2D Online (v1.9)</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
   body {
     margin: 0;
     background: radial-gradient(circle at 20% 0%, #172234 0%, #0b1018 65%, #070a0f 100%);
     color: #eef2f6;
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    width: 100vw; height: 100vh; overflow: hidden;
+    width: 100vw; height: 100dvh; overflow: hidden;
     display: flex; flex-direction: column;
   }
   #portrait-warning {
@@ -20,8 +21,21 @@
     background: #0e131a; color: #fff; align-items: center; justify-content: center;
     text-align: center; padding: 24px; font-size: 18px;
   }
-  @media (orientation: portrait) and (max-width: 900px) {
-    #portrait-warning { display: flex; }
+  #portrait-warning { display: none !important; }
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    #top-bar { min-height: auto; }
+    #main-body { min-height: 760px; }
+    #gallery-pane { min-height: 360px; }
+    #right-pane { min-width: 0; }
+  }
+  @media (max-width: 680px) {
+    #main-body { flex-direction: column; min-height: 0; overflow: visible; }
+    #gallery-pane { flex: 0 0 42vh; min-height: 300px; border-right: 0; border-bottom: 1px solid rgba(148,163,184,.14); }
+    #right-pane { flex: 1 1 auto; min-height: 520px; }
+    #tabs { overflow-x: auto; }
+    .tab-btn { min-width: 100px; }
+    #chat-bar { position: sticky; bottom: 0; z-index: 20; }
   }
 
   #top-bar {
@@ -241,10 +255,18 @@
     color: #fef08a; padding: 8px 13px; border-radius: 8px; font-size: 12px; font-weight: 600;
     z-index: 200; display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.45);
   }
+  #onboarding-tip {
+    position: fixed; left: 14px; bottom: 56px; z-index: 80; max-width: 360px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 10px 12px; border: 1px solid rgba(96,165,250,.45); border-radius: 10px;
+    background: rgba(15,23,42,.96); box-shadow: 0 8px 24px rgba(0,0,0,.4); font-size: 11px;
+  }
+  #onboarding-tip span { color: #cbd5e1; flex: 1 1 220px; }
+  #onboarding-tip.hidden { display: none; }
 </style>
 </head>
 <body>
-<div id="portrait-warning">Lütfen telefonu <strong>YATAY</strong> konuma çevirerek oyuna devam et.</div>
+<div id="portrait-warning" aria-hidden="true">Lütfen telefonu <strong>YATAY</strong> konuma çevirerek oyuna devam et.</div>
 
 <div id="top-bar">
   <div class="stat-group">
@@ -269,13 +291,19 @@
   </div>
 </div>
 
+<div id="onboarding-tip" role="status" aria-live="polite">
+  <strong>Başlangıç rehberi</strong>
+  <span>Galerindeki araçlardan birini vitrine sürükle, pazardan uygun bir araç al ve her gün vergini kontrol et.</span>
+  <button class="secondary" id="dismiss-onboarding" type="button">Anladım</button>
+</div>
+
 <div id="main-body">
   <div id="gallery-pane">
     <div class="canvas-overlay">
       <span class="tag" id="gallery-status-tag">Galeri: Yok</span>
       <span class="tag" id="day-tag">Gün: 1 • 08:00</span>
     </div>
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" tabindex="0" aria-label="Galeri vitrini. Araçları sürükleyerek vitrin slotlarını değiştirebilirsin."></canvas>
   </div>
 
   <div id="right-pane">
@@ -595,7 +623,7 @@ const state = {
   marketSearch: "",
   marketFilter: "all",
   marketSort: "default",
-  favorites: JSON.parse(localStorage.getItem(FAV_KEY) || "[]"),
+  favorites: safeJsonParse(localStorage.getItem(FAV_KEY), []),
   chatOpen: false,
   installments: [],
   tradeOffers: [],
@@ -641,6 +669,16 @@ const state = {
     { sender_name: "Sistem", content: "v1.9: Vitrin araçlarına kirlenme/parlaklık durumu ile yıkama ve cilalama bakımı eklendi." }
   ]
 };
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>'"]/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;"
+  }[ch]));
+}
+
+function safeJsonParse(value, fallback) {
+  try { return JSON.parse(value ?? ""); } catch (_) { return fallback; }
+}
 
 function getCarCleanliness(car) {
   const val = Number(car && car.cleanliness != null ? car.cleanliness : 80);
@@ -972,7 +1010,7 @@ function openCreateListingModal() {
   if (invCars.length) {
     srcSel.value = "inventory";
     invSel.innerHTML = invCars.map(c =>
-      `<option value="${c.id}">${c.name} (%${getCarCondition(c)} • Değer: ${formatMoney(getEffectiveCarValue(c))})</option>`
+      `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} (%${getCarCondition(c)} • Değer: ${formatMoney(getEffectiveCarValue(c))})</option>`
     ).join("");
   } else {
     srcSel.value = "catalog";
@@ -1518,7 +1556,7 @@ function openTradeModal(listingId) {
   document.getElementById("trade-modal-title").textContent = `Takas Teklifi: ${item.item_name}`;
   document.getElementById("trade-modal-info").textContent = `Satıcı: ${item.seller_name} • İlan Fiyatı: ${formatMoney(item.price)}`;
   const sel = document.getElementById("trade-car-select");
-  sel.innerHTML = availableCars.map(c => `<option value="${c.id}">${c.name} (%${getCarCondition(c)} • Değer: ${formatMoney(getEffectiveCarValue(c))})</option>`).join("");
+  sel.innerHTML = availableCars.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)} (%${getCarCondition(c)} • Değer: ${formatMoney(getEffectiveCarValue(c))})</option>`).join("");
   refreshTradePreview();
   document.getElementById("trade-modal").classList.add("open");
 }
@@ -1734,7 +1772,7 @@ async function confirmListCar() {
 }
 
 function openNetModal() {
-  const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+  const saved = safeJsonParse(localStorage.getItem(CFG_KEY), {});
   document.getElementById("cfg-username").value = saved.username || state.username;
   document.getElementById("cfg-gmail").value = saved.gmail || state.gmailEmail || "";
   document.getElementById("cfg-url").value = saved.url || "";
@@ -2052,7 +2090,7 @@ function renderMarketListOnly() {
 
     const bidsHtml = recentBids.length
       ? recentBids.map((b, idx) =>
-          `<div>#${idx + 1} <strong>${b.bidder_name}</strong>: <span class="bid-badge">${formatMoney(b.amount)}</span></div>`
+           `<div>#${idx + 1} <strong>${escapeHTML(b.bidder_name)}</strong>: <span class="bid-badge">${formatMoney(b.amount)}</span></div>`
         ).join("")
       : `<div>Henüz teklif girilmedi.</div>`;
 
@@ -2060,9 +2098,9 @@ function renderMarketListOnly() {
     card.className = `card${isAlerted ? " bid-alert" : ""}`;
     card.innerHTML = `
       <div class="card-info">
-        <div class="card-title">${fav ? "★ " : ""}${item.item_name} • <span class="${conditionClass(cond)}">%${cond}</span> ${item.isBotListing ? `<span class="bot-badge">[BOT]</span>` : ""}</div>
+        <div class="card-title">${fav ? "★ " : ""}${escapeHTML(item.item_name)} • <span class="${conditionClass(cond)}">%${cond}</span> ${item.isBotListing ? `<span class="bot-badge">[BOT]</span>` : ""}</div>
         <div class="card-sub">
-          Satıcı: ${item.seller_name} • Satış: <strong>${formatMoney(item.price)}</strong>${startInfo}${bidInfo}
+          Satıcı: ${escapeHTML(item.seller_name)} • Satış: <strong>${formatMoney(item.price)}</strong>${startInfo}${bidInfo}
           • <span class="timer-badge ${isUrgent ? "urgent" : ""}" data-auction-timer="${item.id}">Süre: ${formatCountdown(remMs)}</span>
         </div>
         <div class="recent-bids">
@@ -2104,7 +2142,7 @@ function renderTab() {
     filterBar.className = "filter-bar";
     filterBar.innerHTML = `
       <div class="filter-row">
-        <input id="market-search-input" placeholder="Araç veya satıcı ara..." value="${state.marketSearch.replace(/"/g, "&quot;")}" oninput="onMarketFilterChange()">
+        <input id="market-search-input" placeholder="Araç veya satıcı ara..." value="${escapeHTML(state.marketSearch)}" oninput="onMarketFilterChange()">
         <select id="market-filter-select" onchange="onMarketFilterChange()">
           <option value="all" ${state.marketFilter === "all" ? "selected" : ""}>Filtre: Tüm İlanlar</option>
           <option value="favorites" ${state.marketFilter === "favorites" ? "selected" : ""}>★ Favorilerim (${state.favorites.length})</option>
@@ -2135,8 +2173,8 @@ function renderTab() {
       tCard.className = "card";
       tCard.innerHTML = `
         <div class="card-info">
-          <div class="card-title"><span class="trade-badge">Takas Teklifi:</span> ${tr.offered_car_name} ↔ ${tr.target_item_name}</div>
-          <div class="card-sub">Teklif Eden: ${tr.offered_by} → Satıcı: ${tr.seller_name} • ${diffText}</div>
+          <div class="card-title"><span class="trade-badge">Takas Teklifi:</span> ${escapeHTML(tr.offered_car_name)} ↔ ${escapeHTML(tr.target_item_name)}</div>
+          <div class="card-sub">Teklif Eden: ${escapeHTML(tr.offered_by)} → Satıcı: ${escapeHTML(tr.seller_name)} • ${diffText}</div>
         </div>
         <div class="card-actions">
           ${canAct
@@ -2174,7 +2212,7 @@ function renderTab() {
         <div class="card-info">
           <div class="card-title">
             <span class="${badgeCls}">#${idx + 1}</span>
-            ${row.name} ${row.isMe ? `<span class="bid-badge">(Sen)</span>` : ""} ${row.isBot ? `<span class="bot-badge">[BOT]</span>` : ""}
+            ${escapeHTML(row.name)} ${row.isMe ? `<span class="bid-badge">(Sen)</span>` : ""} ${row.isBot ? `<span class="bot-badge">[BOT]</span>` : ""}
           </div>
           <div class="card-sub">Seviye ${row.level}${row.gmail ? ` • ${row.gmail}` : ""}</div>
         </div>
@@ -2224,7 +2262,7 @@ function renderTab() {
       c.className = "card";
       c.innerHTML = `
         <div class="card-info">
-          <div class="card-title">${car.name} • <span class="${conditionClass(cond)}">%${cond}</span></div>
+          <div class="card-title">${escapeHTML(car.name)} • <span class="${conditionClass(cond)}">%${cond}</span></div>
           <div class="card-sub">
             Temizlik: <span class="${cleanlinessClass(clean)}">%${clean}</span> • Cila: <span class="${shineClass(shine)}">%${shine}</span> • Değer: <strong>${formatMoney(effVal)}</strong> ${car.listed ? "• <strong>Pazarda</strong>" : ""}
           </div>
@@ -2254,7 +2292,7 @@ function renderTab() {
     const partnerCard = document.createElement("div");
     partnerCard.className = "card";
     if (!state.gallery.isShared) {
-      const options = state.friends.map(f => `<option value="${f.name}">${f.name} (Lv.${f.level})</option>`).join("");
+      const options = state.friends.map(f => `<option value="${escapeHTML(f.name)}">${escapeHTML(f.name)} (Lv.${f.level})</option>`).join("");
       partnerCard.innerHTML = `
         <div class="card-info">
           <div class="card-title">Ortak Galeri Kur (Canlı Senkron)</div>
@@ -2272,8 +2310,8 @@ function renderTab() {
     } else {
       partnerCard.innerHTML = `
         <div class="card-info">
-          <div class="card-title">Ortaklık: ${state.gallery.name}</div>
-          <div class="card-sub">Ortak: <strong>${state.gallery.partner}</strong> • Senin Hisse: <strong>%${state.gallery.mySharePercent}</strong> • Ortak Hisse: <strong>%${state.gallery.partnerSharePercent}</strong></div>
+          <div class="card-title">Ortaklık: ${escapeHTML(state.gallery.name)}</div>
+          <div class="card-sub">Ortak: <strong>${escapeHTML(state.gallery.partner)}</strong> • Senin Hisse: <strong>%${state.gallery.mySharePercent}</strong> • Ortak Hisse: <strong>%${state.gallery.partnerSharePercent}</strong></div>
         </div>
         <button class="secondary" onclick="leavePartnership()">Ayrıl</button>`;
     }
@@ -2285,8 +2323,8 @@ function renderTab() {
       actCard.className = "card";
       actCard.innerHTML = `
         <div class="card-info">
-          <div class="card-title">Aktif Kira: ${r.gallery_name}</div>
-          <div class="card-sub">Ev Sahibi: ${r.owner_name} • Kalan Süre: <strong>${r.remaining_days} Gün</strong> • Kira: ${formatMoney(r.daily_rent)}/gün</div>
+          <div class="card-title">Aktif Kira: ${escapeHTML(r.gallery_name)}</div>
+          <div class="card-sub">Ev Sahibi: ${escapeHTML(r.owner_name)} • Kalan Süre: <strong>${r.remaining_days} Gün</strong> • Kira: ${formatMoney(r.daily_rent)}/gün</div>
         </div>
         <button class="secondary" onclick="endRental()">Sözleşmeyi Bitir</button>`;
       box.appendChild(actCard);
@@ -2297,8 +2335,8 @@ function renderTab() {
       rc.className = "card";
       rc.innerHTML = `
         <div class="card-info">
-          <div class="card-title">${offer.gallery_name}</div>
-          <div class="card-sub">Sahip: ${offer.owner_name} • ${formatMoney(offer.daily_rent)}/gün • ${offer.slots} Vitrin</div>
+          <div class="card-title">${escapeHTML(offer.gallery_name)}</div>
+          <div class="card-sub">Sahip: ${escapeHTML(offer.owner_name)} • ${formatMoney(offer.daily_rent)}/gün • ${offer.slots} Vitrin</div>
           <div class="inline-controls">
             <select id="days-${offer.id}">
               <option value="1">1 Günlük Sözleşme</option>
@@ -2325,10 +2363,10 @@ function renderTab() {
       fc.className = "card";
       fc.innerHTML = `
         <div class="card-info">
-          <div class="card-title">${f.name}</div>
+          <div class="card-title">${escapeHTML(f.name)}</div>
           <div class="card-sub">Seviye ${f.level}</div>
         </div>
-        <button class="secondary" onclick="dmFriend('${f.name}')">Mesaj At</button>`;
+        <button class="secondary" onclick="dmFriend(decodeURIComponent('${encodeURIComponent(f.name)}'))">Mesaj At</button>`;
       box.appendChild(fc);
     });
   }
@@ -2843,7 +2881,7 @@ async function sendChat() {
 function renderMessages() {
   const wrap = document.getElementById("chat-messages");
   wrap.innerHTML = state.messages.slice(-30).map(m =>
-    `<div class="msg-row"><span class="msg-author">${m.sender_name}:</span><span>${m.content}</span></div>`
+    `<div class="msg-row"><span class="msg-author">${escapeHTML(m.sender_name)}:</span><span>${escapeHTML(m.content)}</span></div>`
   ).join("");
   wrap.scrollTop = wrap.scrollHeight;
   const last = state.messages[state.messages.length - 1];
@@ -2985,17 +3023,33 @@ function drawCar2D(ctx, x, y, w, h, car, timeSec, index) {
   ctx.textAlign = "left";
 }
 
-function drawGalleryScene(timeMs) {
+let canvasCssWidth = 0;
+let canvasCssHeight = 0;
+function resizeGameCanvas() {
   const canvas = document.getElementById("gameCanvas");
   const rect = canvas.getBoundingClientRect();
-  if (rect.width === 0 || rect.height === 0) return;
-  canvas.width = rect.width * devicePixelRatio;
-  canvas.height = rect.height * devicePixelRatio;
+  if (!rect.width || !rect.height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvasCssWidth = rect.width;
+  canvasCssHeight = rect.height;
+  const nextWidth = Math.round(rect.width * ratio);
+  const nextHeight = Math.round(rect.height * ratio);
+  if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
+    canvas.width = nextWidth;
+    canvas.height = nextHeight;
+  }
+}
+
+function drawGalleryScene(timeMs) {
+  const canvas = document.getElementById("gameCanvas");
+  if (!canvasCssWidth || !canvasCssHeight) resizeGameCanvas();
+  if (!canvasCssWidth || !canvasCssHeight) return;
   const ctx = canvas.getContext("2d");
-  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const ratio = window.devicePixelRatio || 1;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
   const t = timeMs / 1000;
-  const w = rect.width, h = rect.height;
+  const w = canvasCssWidth, h = canvasCssHeight;
 
   ctx.fillStyle = "#0a0f17";
   ctx.fillRect(0, 0, w, h);
@@ -3235,11 +3289,19 @@ function updateAll() {
 }
 
 (() => {
-  const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+  const saved = safeJsonParse(localStorage.getItem(CFG_KEY), {});
   if (saved.username) state.username = saved.username;
   if (saved.gmail) state.gmailEmail = saved.gmail;
   if (saved.authMethod) state.authMethod = saved.authMethod;
   updateAll();
+  resizeGameCanvas();
+  window.addEventListener("resize", resizeGameCanvas, { passive: true });
+  const onboarding = document.getElementById("onboarding-tip");
+  if (localStorage.getItem("galleryOnboardingDismissed") === "1") onboarding.classList.add("hidden");
+  document.getElementById("dismiss-onboarding").addEventListener("click", () => {
+    localStorage.setItem("galleryOnboardingDismissed", "1");
+    onboarding.classList.add("hidden");
+  });
   requestAnimationFrame(renderLoop);
   if (saved.url && saved.key && window.supabase) {
     document.getElementById("cfg-username").value = saved.username;
