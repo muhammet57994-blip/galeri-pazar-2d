@@ -328,7 +328,7 @@
 <div id="top-bar">
   <div class="stat-group">
     <span class="pill online" id="ui-online">Yerel Mod</span>
-    <span class="pill active-users" id="ui-active-users">● Aktif Oyuncu: 200+</span>
+    <span class="pill active-users" id="ui-active-users">● Aktif Oyuncu: 200</span>
     <span class="pill live-income" id="ui-live-income">⏱ Açık Kalma: +0 ₺</span>
     <span class="pill lvl" id="ui-lvl">Lv.1 (0/100 XP)</span>
     <span class="pill money" id="ui-money">25.000 ₺</span>
@@ -2200,7 +2200,7 @@ function updateTopBar() {
   onEl.classList.toggle("connected", state.connected || state.authMethod === "gmail");
   document.getElementById("ui-lvl").textContent = `Lv.${state.level} (${state.xp}/${state.level * 100} XP)`;
   document.getElementById("ui-money").textContent = formatMoney(state.money);
-  document.getElementById("ui-active-users").textContent = `● Aktif Oyuncu: ${Math.max(200, Number(state.activeUsers || 200))}+`;
+  document.getElementById("ui-active-users").textContent = `● Aktif Oyuncu: ${Math.max(200, Number(state.activeUsers || 200))}`;
   document.getElementById("ui-live-income").textContent = `⏱ Açık Kalma: +${formatMoney(state.openIncome || 0)}`;
   document.getElementById("ui-inst").textContent = `Taksit: ${formatMoney(getDailyInstallmentTotal())}/gün`;
   document.getElementById("ui-tax").textContent = `Vergi: ${formatMoney(state.taxDebt)}`;
