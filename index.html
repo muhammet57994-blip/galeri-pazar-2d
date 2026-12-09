@@ -907,6 +907,7 @@ async function signInWithGmail() {
       const { error } = await sb.auth.signInWithOAuth({
         provider: "google",
         options: {
+          redirectTo: "https://muhammet57994-blip.github.io/galeri-pazar-2d/",
           queryParams: { access_type: "offline", prompt: "select_account" }
         }
       });
