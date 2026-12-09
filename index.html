@@ -2252,7 +2252,7 @@ async function hireWorker() {
   state.workerContract = { hiredDay: state.day, hiredAt: Date.now(), expiresAt: Date.now() + 24 * 60 * 60 * 1000, dailyCost: WORKER_DAILY_COST };
   recordActivity(`Bakım işçisi tutuldu. Sözleşme Gün ${state.day} sonuna kadar aktif.`);
   await syncProfileToCloud(); saveLocalProgress(); updateAll();
-  toast(`İşçi tutuldu: ${formatMoney(WORKER_DAILY_COST)} • Gün sonuna kadar yıkama, onarım ve cila otomatik.`);
+  toast(`İşçi tutuldu: ${formatMoney(WORKER_DAILY_COST)} • 24 saat boyunca yıkama, onarım ve cila otomatik.`);
 }
 
 async function runWorkerMaintenance() {
