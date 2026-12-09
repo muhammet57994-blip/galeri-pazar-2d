@@ -1857,9 +1857,27 @@ async function confirmListCar() {
   const clean = getCarCleanliness(car);
   const shine = getCarShine(car);
   if (state.connected && sb) {
+    let cloudInventoryId = car.cloudInventoryId || null;
+    if (!cloudInventoryId) {
+      const invRes = await sb.from("inventory").insert({
+        owner_id: state.profileId,
+        name: car.name,
+        model_key: car.name,
+        value: Number(car.value || 0),
+        condition: cond,
+        cleanliness: clean,
+        shine,
+        color: car.color || "#38bdf8",
+        listed: true
+      }).select("id").single();
+      if (invRes.error) { AudioFX.warn(); return toast("İlan açılamadı: Envanter senkronizasyonu başarısız: " + invRes.error.message); }
+      cloudInventoryId = invRes.data.id;
+      car.cloudInventoryId = cloudInventoryId;
+    }
     const { data, error } = await sb.from("market_listings").insert({
-      seller_id: state.profileId, seller_name: state.username, item_name: car.name,
-      price: salePrice, highest_bid: auctionStart, highest_bidder: null, status: "active"
+      seller_id: state.profileId, inventory_id: cloudInventoryId,
+      price: salePrice, highest_bid: auctionStart, highest_bidder: null,
+      status: "active", ends_at: new Date(Date.now() + 120 * 1000).toISOString()
     }).select().single();
     if (error) { AudioFX.warn(); return toast("İlan açılamadı: " + error.message); }
     car.listed = true;
