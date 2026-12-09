@@ -61,6 +61,7 @@
   .pill.clock { color: #38bdf8; border-color: rgba(56, 189, 248, 0.32); font-variant-numeric: tabular-nums; }
   .pill.online { color: #fbbf24; }
   .pill.online.connected { color: #4ade80; }
+  .pill.active-users { color:#86efac; border-color:rgba(74,222,128,.35); text-shadow:0 0 10px rgba(74,222,128,.35); }
 
   .time-wrap {
     display: flex; align-items: center; gap: 5px;
@@ -321,6 +322,7 @@
 <div id="top-bar">
   <div class="stat-group">
     <span class="pill online" id="ui-online">Yerel Mod</span>
+    <span class="pill active-users" id="ui-active-users">● Aktif Oyuncu: 200+</span>
     <span class="pill lvl" id="ui-lvl">Lv.1 (0/100 XP)</span>
     <span class="pill money" id="ui-money">25.000 ₺</span>
     <span class="pill inst" id="ui-inst">Taksit: 0 ₺/gün</span>
@@ -677,6 +679,7 @@ const state = {
   authMethod: "local",
   gmailEmail: "",
   authUserId: null,
+  activeUsers: 200,
   profileId: null,
   username: "Oyuncu_" + Math.floor(100 + Math.random() * 900),
   day: 1,
@@ -2184,6 +2187,7 @@ function updateTopBar() {
   onEl.classList.toggle("connected", state.connected || state.authMethod === "gmail");
   document.getElementById("ui-lvl").textContent = `Lv.${state.level} (${state.xp}/${state.level * 100} XP)`;
   document.getElementById("ui-money").textContent = formatMoney(state.money);
+  document.getElementById("ui-active-users").textContent = `● Aktif Oyuncu: ${Math.max(200, Number(state.activeUsers || 200))}+`;
   document.getElementById("ui-inst").textContent = `Taksit: ${formatMoney(getDailyInstallmentTotal())}/gün`;
   document.getElementById("ui-tax").textContent = `Vergi: ${formatMoney(state.taxDebt)}`;
   updateClockUI();
