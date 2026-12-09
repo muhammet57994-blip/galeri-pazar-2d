@@ -719,6 +719,7 @@ const state = {
   },
   passiveIncome: { gallery: 0, parking: 0, sponsor: 0, total: 0, lastDay: 0 },
   cityGalleries: {},
+  workerContract: null,
   showcaseSlots: {},
   sharedGalleries: [],
   activeRental: null,
@@ -2223,14 +2224,14 @@ function saveLocalProgress() {
     money: state.money, xp: state.xp, level: state.level, taxDebt: state.taxDebt,
     inventory: state.inventory, gallery: state.gallery, showcaseSlots: state.showcaseSlots,
     missions: state.missions, decorations: state.decorations, achievements: state.achievements,
-    stats: state.stats, friends: state.friends, passiveIncome: state.passiveIncome, cityGalleries: state.cityGalleries, openIncome: state.openIncome
+    stats: state.stats, friends: state.friends, passiveIncome: state.passiveIncome, cityGalleries: state.cityGalleries, workerContract: state.workerContract, openIncome: state.openIncome
   }));
 }
 
 function loadLocalProgress() {
   const saved = safeJsonParse(localStorage.getItem("gallery_pazar_progress_v2"), null);
   if (!saved) return;
-  ["money","xp","level","taxDebt","inventory","gallery","showcaseSlots","missions","decorations","achievements","stats","friends","passiveIncome","cityGalleries","openIncome"].forEach(k => {
+  ["money","xp","level","taxDebt","inventory","gallery","showcaseSlots","missions","decorations","achievements","stats","friends","passiveIncome","cityGalleries","workerContract","openIncome"].forEach(k => {
     if (saved[k] !== undefined) state[k] = saved[k];
   });
 }
@@ -2241,6 +2242,39 @@ function calculatePassiveIncome() {
   const sponsor = state.gallery.owned ? state.decorations.filter(d => d.owned).reduce((sum, d) => sum + 120, 0) : 0;
   const city = Object.values(state.cityGalleries || {}).reduce((sum, item) => sum + Number(item.dailyIncome || 0), 0);
   return { gallery, parking, sponsor, city, total: gallery + parking + sponsor + city };
+}
+
+const WORKER_DAILY_COST = 2200;
+async function hireWorker() {
+  if (state.workerContract) return toast("İşçi zaten bugünün sonuna kadar çalışıyor.");
+  if (state.money < WORKER_DAILY_COST) { AudioFX.warn(); return toast(`İşçi için ${formatMoney(WORKER_DAILY_COST)} gerekli.`); }
+  state.money -= WORKER_DAILY_COST;
+  state.workerContract = { hiredDay: state.day, hiredAt: Date.now(), expiresAt: Date.now() + 24 * 60 * 60 * 1000, dailyCost: WORKER_DAILY_COST };
+  recordActivity(`Bakım işçisi tutuldu. Sözleşme Gün ${state.day} sonuna kadar aktif.`);
+  await syncProfileToCloud(); saveLocalProgress(); updateAll();
+  toast(`İşçi tutuldu: ${formatMoney(WORKER_DAILY_COST)} • Gün sonuna kadar yıkama, onarım ve cila otomatik.`);
+}
+
+async function runWorkerMaintenance() {
+  if (!state.workerContract) return false;
+  if (Number(state.workerContract.expiresAt || 0) <= Date.now()) {
+    state.workerContract = null;
+    saveLocalProgress();
+    return false;
+  }
+  let count = 0;
+  state.inventory.forEach(car => {
+    if (getCarCleanliness(car) < 100 || getCarShine(car) < 100 || getCarCondition(car) < 100) {
+      car.cleanliness = 100; car.shine = 100; car.condition = 100; count++;
+    }
+  });
+
+  const workerServed = await runWorkerMaintenance();
+  if (workerServed) spawnPopup("İşçi bakımı tamamladı", "#38bdf8");
+  state.stats.care = (state.stats.care || 0) + count;
+  recordActivity(`İşçi ${count} aracı yıkadı, onardı ve cilaladı.`);
+  await syncProfileToCloud();
+  return count > 0;
 }
 
 function cityGalleryPrice(multiplier) { return Math.round(CITY_GALLERY_BASE * multiplier / 1000) * 1000; }
@@ -2497,6 +2531,13 @@ function renderTab() {
     cityCard.className = "card city-network-card";
     cityCard.innerHTML = `<div class="card-info"><div class="card-title">🇹🇷 Türkiye Galeri Ağı</div><div class="card-sub">Her şehirde yalnızca bir galeri açılabilir. Fiyatlar şehir ekonomisine göre değişir; gelir her gün otomatik gelir.</div><div class="city-map-grid">${TURKEY_CITIES.map(([city,mult]) => { const owned = state.cityGalleries[city]; const price = cityGalleryPrice(mult); const income = cityGalleryIncome(price,mult); return `<div class="city-node ${owned ? "owned" : ""}"><strong>${escapeHTML(city)}</strong><small>${owned ? `+${formatMoney(income)}/gün` : formatMoney(price)}</small><button class="${owned ? "secondary" : "purple"}" ${owned ? "disabled" : ""} onclick="buyCityGallery('${escapeHTML(city)}')">${owned ? "✓ Açık" : "Galeri Aç"}</button></div>`; }).join("")}</div></div>`;
     box.appendChild(cityCard);
+
+    const workerCard = document.createElement("div");
+    workerCard.className = "card";
+    const workerActive = Boolean(state.workerContract);
+    const workerHours = workerActive ? Math.max(0, Math.ceil((Number(state.workerContract.expiresAt) - Date.now()) / 3600000)) : 0;
+    workerCard.innerHTML = `<div class="card-info"><div class="card-title">🧰 Günlük Bakım İşçisi</div><div class="card-sub">İşçi tüm araçları senin yerine yıkar, onarır ve cilalar. Sözleşme gerçek zamanlı 24 saat sürer.</div>${workerActive ? `<div class="inline-controls"><span class="pill money">Aktif • ${workerHours} saat kaldı</span><span class="tag">Her oyun gününde otomatik bakım</span></div>` : `<div class="inline-controls"><span class="tag">24 saatlik sözleşme: ${formatMoney(WORKER_DAILY_COST)}</span></div>`}</div><button class="${workerActive ? "secondary" : "teal"}" onclick="hireWorker()" ${workerActive ? "disabled" : ""}>${workerActive ? "İşçi Aktif" : "İşçi Tut"}</button>`;
+    box.appendChild(workerCard);
 
     const addCard = document.createElement("div");
     addCard.className = "card";
