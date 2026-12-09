@@ -62,6 +62,7 @@
   .pill.online { color: #fbbf24; }
   .pill.online.connected { color: #4ade80; }
   .pill.active-users { color:#86efac; border-color:rgba(74,222,128,.35); text-shadow:0 0 10px rgba(74,222,128,.35); }
+  .pill.live-income { color:#fde68a; border-color:rgba(250,204,21,.35); }
 
   .time-wrap {
     display: flex; align-items: center; gap: 5px;
@@ -323,6 +324,7 @@
   <div class="stat-group">
     <span class="pill online" id="ui-online">Yerel Mod</span>
     <span class="pill active-users" id="ui-active-users">● Aktif Oyuncu: 200+</span>
+    <span class="pill live-income" id="ui-live-income">⏱ Açık Kalma: +0 ₺</span>
     <span class="pill lvl" id="ui-lvl">Lv.1 (0/100 XP)</span>
     <span class="pill money" id="ui-money">25.000 ₺</span>
     <span class="pill inst" id="ui-inst">Taksit: 0 ₺/gün</span>
@@ -680,6 +682,7 @@ const state = {
   gmailEmail: "",
   authUserId: null,
   activeUsers: 200,
+  openIncome: 0,
   profileId: null,
   username: "Oyuncu_" + Math.floor(100 + Math.random() * 900),
   day: 1,
@@ -2188,6 +2191,7 @@ function updateTopBar() {
   document.getElementById("ui-lvl").textContent = `Lv.${state.level} (${state.xp}/${state.level * 100} XP)`;
   document.getElementById("ui-money").textContent = formatMoney(state.money);
   document.getElementById("ui-active-users").textContent = `● Aktif Oyuncu: ${Math.max(200, Number(state.activeUsers || 200))}+`;
+  document.getElementById("ui-live-income").textContent = `⏱ Açık Kalma: +${formatMoney(state.openIncome || 0)}`;
   document.getElementById("ui-inst").textContent = `Taksit: ${formatMoney(getDailyInstallmentTotal())}/gün`;
   document.getElementById("ui-tax").textContent = `Vergi: ${formatMoney(state.taxDebt)}`;
   updateClockUI();
@@ -2209,14 +2213,14 @@ function saveLocalProgress() {
     money: state.money, xp: state.xp, level: state.level, taxDebt: state.taxDebt,
     inventory: state.inventory, gallery: state.gallery, showcaseSlots: state.showcaseSlots,
     missions: state.missions, decorations: state.decorations, achievements: state.achievements,
-    stats: state.stats, friends: state.friends, passiveIncome: state.passiveIncome
+    stats: state.stats, friends: state.friends, passiveIncome: state.passiveIncome, openIncome: state.openIncome
   }));
 }
 
 function loadLocalProgress() {
   const saved = safeJsonParse(localStorage.getItem("gallery_pazar_progress_v2"), null);
   if (!saved) return;
-  ["money","xp","level","taxDebt","inventory","gallery","showcaseSlots","missions","decorations","achievements","stats","friends","passiveIncome"].forEach(k => {
+  ["money","xp","level","taxDebt","inventory","gallery","showcaseSlots","missions","decorations","achievements","stats","friends","passiveIncome","openIncome"].forEach(k => {
     if (saved[k] !== undefined) state[k] = saved[k];
   });
 }
@@ -2630,12 +2634,31 @@ function onMarketFilterChange() {
 
 let lastTickMs = performance.now();
 let dirtAccumulatorSec = 0;
+let openIncomeAccumulatorSec = 0;
+async function collectOpenIncome() {
+  const base = state.gallery.owned ? 180 : 90;
+  const showroomBonus = Math.max(0, state.gallery.slots - 2) * 20;
+  const amount = base + showroomBonus;
+  state.money += amount;
+  state.openIncome = (state.openIncome || 0) + amount;
+  state.stats.income = (state.stats.income || 0) + amount;
+  recordActivity(`Oyunda kalma geliri: +${formatMoney(amount)}.`);
+  spawnPopup(`+${formatMoney(amount)} Açık Kalma Geliri`, "#fde047");
+  if (state.connected && sb) await syncProfileToCloud();
+  updateTopBar();
+}
 setInterval(() => {
   const nowPerf = performance.now();
   const realDeltaSec = Math.min(2.5, (nowPerf - lastTickMs) / 1000);
   lastTickMs = nowPerf;
 
   if (state.timeSpeed > 0) {
+    // Real time only: speeding the simulation cannot multiply this income.
+    openIncomeAccumulatorSec += realDeltaSec;
+    if (openIncomeAccumulatorSec >= 60) {
+      openIncomeAccumulatorSec -= 60;
+      collectOpenIncome();
+    }
     state.dayProgress += (realDeltaSec * state.timeSpeed) / DAY_DURATION_SECONDS;
     if (state.dayProgress >= 1) {
       state.dayProgress -= 1;
