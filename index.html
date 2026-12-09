@@ -573,6 +573,8 @@ function toggleSound() {
 }
 
 const CFG_KEY = "galeri_pazar_2d_cfg_v1";
+const DEFAULT_SUPABASE_URL = "https://rziucfdvnmjffsvaspxq.supabase.co";
+const DEFAULT_SUPABASE_KEY = "sb_publishable_B8E5aosG4Mv9ORE0WyOf8Q_OhChK32B";
 const FAV_KEY = "galeri_pazar_2d_favs_v1";
 const WASH_COST = 300;
 const POLISH_COST = 650;
@@ -3436,12 +3438,23 @@ function updateAll() {
   renderMessages();
 }
 
-(() => {
+(async () => {
   loadLocalProgress();
   const saved = safeJsonParse(localStorage.getItem(CFG_KEY), {});
+  const cfg = {
+    url: saved.url || DEFAULT_SUPABASE_URL,
+    key: saved.key || DEFAULT_SUPABASE_KEY
+  };
   if (saved.username) state.username = saved.username;
   if (saved.gmail) state.gmailEmail = saved.gmail;
   if (saved.authMethod) state.authMethod = saved.authMethod;
+  document.getElementById("cfg-username").value = state.username;
+  document.getElementById("cfg-gmail").value = state.gmailEmail || "";
+  document.getElementById("cfg-url").value = cfg.url;
+  document.getElementById("cfg-key").value = cfg.key;
+  localStorage.setItem(CFG_KEY, JSON.stringify({
+    username: state.username, gmail: state.gmailEmail, url: cfg.url, key: cfg.key, authMethod: state.authMethod
+  }));
   updateAll();
   resizeGameCanvas();
   window.addEventListener("resize", resizeGameCanvas, { passive: true });
@@ -3453,12 +3466,23 @@ function updateAll() {
   });
   requestAnimationFrame(renderLoop);
   setInterval(saveLocalProgress, 30000);
-  if (saved.url && saved.key && window.supabase) {
-    document.getElementById("cfg-username").value = saved.username;
-    document.getElementById("cfg-gmail").value = saved.gmail || "";
-    document.getElementById("cfg-url").value = saved.url;
-    document.getElementById("cfg-key").value = saved.key;
-    saveAndConnect();
+  if (window.supabase) {
+    try {
+      sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
+      const { data } = await sb.auth.getSession();
+      if (data && data.session && data.session.user) {
+        state.authUserId = data.session.user.id;
+        state.authMethod = data.session.user.app_metadata?.provider === "google" ? "gmail" : "email";
+        state.gmailEmail = data.session.user.email || state.gmailEmail;
+        await ensureProfile();
+        await fetchInitialOnlineData();
+        subscribeRealtime();
+        state.connected = true;
+        updateAll();
+      }
+    } catch (_) {
+      state.connected = false;
+    }
   }
 })();
 </script>
