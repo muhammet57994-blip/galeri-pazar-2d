@@ -3280,15 +3280,25 @@ function drawGalleryScene(timeMs) {
   const t = timeMs / 1000;
   const w = canvasCssWidth, h = canvasCssHeight;
 
-  ctx.fillStyle = "#0a0f17";
+  const showroomBg = ctx.createLinearGradient(0, 0, 0, h);
+  showroomBg.addColorStop(0, "#08111f"); showroomBg.addColorStop(0.55, "#101d31"); showroomBg.addColorStop(1, "#050914");
+  ctx.fillStyle = showroomBg;
   ctx.fillRect(0, 0, w, h);
 
   const wallH = h * 0.52;
   const wallGrad = ctx.createLinearGradient(0, 36, 0, 36 + wallH);
-  wallGrad.addColorStop(0, "#1c2a3e");
-  wallGrad.addColorStop(1, "#111926");
+  wallGrad.addColorStop(0, "#213a57");
+  wallGrad.addColorStop(.42, "#12243a");
+  wallGrad.addColorStop(1, "#0a1322");
   ctx.fillStyle = wallGrad;
   ctx.fillRect(14, 36, w - 28, wallH);
+
+  // architectural showroom details: glass bays, ceiling strips and a backlit sign
+  ctx.fillStyle = "rgba(34,211,238,.08)";
+  ctx.fillRect(20, 54, w - 40, 3);
+  ctx.fillStyle = "rgba(226,252,255,.38)";
+  ctx.font = "900 11px system-ui"; ctx.letterSpacing = "4px";
+  ctx.textAlign = "center"; ctx.fillText("G A L E R İ   S H O W R O O M", w * .5, 78); ctx.textAlign = "left";
 
   ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
   ctx.lineWidth = 1;
@@ -3315,6 +3325,16 @@ function drawGalleryScene(timeMs) {
     ctx.moveTo(14, ly);
     ctx.lineTo(w - 14, ly);
     ctx.stroke();
+  }
+
+  // floor perspective lanes and soft reflections
+  ctx.strokeStyle = "rgba(34,211,238,.11)";
+  for (let i = 0; i < 7; i++) { const x = 14 + (w - 28) * i / 6; ctx.beginPath(); ctx.moveTo(w*.5, floorY); ctx.lineTo(x, h-10); ctx.stroke(); }
+
+  for (let i = 0; i < 3; i++) {
+    const cx = 14 + ((w - 28) / 4) * (i + 1);
+    ctx.fillStyle = "rgba(34,211,238,.16)"; ctx.fillRect(cx - 24, 42, 48, 3);
+    ctx.fillStyle = "rgba(34,211,238,.035)"; ctx.beginPath(); ctx.ellipse(cx, floorY + 22, 54, 18, 0, 0, Math.PI * 2); ctx.fill();
   }
 
   const spotCount = 3;
@@ -3388,6 +3408,11 @@ function drawGalleryScene(timeMs) {
 
     const isBeingDragged = dragState.active && dragState.moved && dragState.fromSlot === i;
     if (car && !isBeingDragged) {
+      ctx.save();
+      ctx.fillStyle = "rgba(34,211,238,.16)";
+      ctx.shadowColor = car.color || "#22d3ee"; ctx.shadowBlur = 22;
+      ctx.beginPath(); ctx.ellipse(x + slotW*.5, y + slotH*.82, slotW*.34, 7, 0, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
       drawCar2D(ctx, x, y, slotW, slotH, car, t, i);
     } else if (!car) {
       ctx.fillStyle = "#64748b";
