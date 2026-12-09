@@ -665,6 +665,9 @@ const state = {
     { id: "sofa", name: "Müşteri Koltuğu", price: 2200, icon: "🛋️", owned: false }
   ],
   achievements: [],
+  marketPulse: { demand: 68, trend: "Yatay", updatedDay: 1 },
+  activityLog: [],
+  reputation: 0,
   stats: { sales: 0, purchases: 0, care: 0, visits: 0 },
   inventory: [
     { id: "inv-1", name: "2018 Şehir Hatchback", value: 11000, condition: 84, cleanliness: 88, shine: 72, listed: false, color: "#38bdf8" },
@@ -792,6 +795,16 @@ function calculatePlayerNetWorth() {
   const invTotal = state.inventory.reduce((sum, c) => sum + getEffectiveCarValue(c), 0);
   const galBonus = state.gallery.owned ? (15000 + state.gallery.slotUpgrades * 4500) : 0;
   return Math.max(0, Math.round(state.money + invTotal + galBonus - state.taxDebt));
+}
+
+function updateMarketPulse() {
+  const previous = Number(state.marketPulse?.demand || 68);
+  const demand = Math.max(25, Math.min(95, previous + Math.floor(Math.random() * 17) - 8));
+  state.marketPulse = { demand, trend: demand > previous + 3 ? "Yükseliyor" : demand < previous - 3 ? "Düşüyor" : "Yatay", updatedDay: state.day };
+}
+
+function recordActivity(text) {
+  state.activityLog = [{ text, day: state.day, at: new Date().toISOString() }, ...(state.activityLog || [])].slice(0, 30);
 }
 
 function refreshWealthLeaderboard(forceDayUpdate = false) {
@@ -1911,8 +1924,10 @@ async function ensureProfile() {
     data = ins.data;
   }
   state.profileId = data.id;
-  // Cloud profile is authoritative after a real login; discard stale local display names.
+  // The cloud profile is authoritative after a real login. Do not keep using
+  // a stale local name such as Oyuncu_971 for the authenticated account.
   state.username = String(data.display_name || data.username || state.username || "Oyuncu");
+  state.gmailEmail = state.gmailEmail || "";
   localStorage.setItem(CFG_KEY, JSON.stringify({
     username: state.username, gmail: state.gmailEmail, url: document.getElementById("cfg-url")?.value || DEFAULT_SUPABASE_URL,
     key: document.getElementById("cfg-key")?.value || DEFAULT_SUPABASE_KEY, authMethod: state.authMethod
@@ -2264,8 +2279,9 @@ function renderTab() {
   if (state.activeTab === "market") {
     const topActionBar = document.createElement("div");
     topActionBar.className = "section-header-bar";
+    const pulse = state.marketPulse || { demand: 68, trend: "Yatay", updatedDay: state.day };
     topActionBar.innerHTML = `
-      <div class="card-sub">Aktif İlanlar: <strong>${state.market.length}</strong> • Gerçek Oyuncu Pazarı</div>
+      <div class="card-sub">Aktif İlanlar: <strong>${state.market.length}</strong> • Gerçek Oyuncu Pazarı<br><span class="tag">📈 Talep: %${pulse.demand} • ${pulse.trend}</span></div>
       <button class="success" onclick="openCreateListingModal()">+ Yeni İlan Aç</button>`;
     box.appendChild(topActionBar);
 
@@ -2929,6 +2945,8 @@ async function payTax() {
 
 async function nextDay(autoTriggered = false) {
   state.day += 1;
+  updateMarketPulse();
+  recordActivity(`Gün ${state.day}: Pazar talebi %${state.marketPulse.demand} seviyesine geldi.`);
   if (!autoTriggered) state.dayProgress = 0;
 
   state.inventory.forEach(car => {
@@ -3494,3 +3512,4 @@ function updateAll() {
 </script>
 </body>
 </html>
+
