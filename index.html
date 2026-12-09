@@ -1911,6 +1911,12 @@ async function ensureProfile() {
     data = ins.data;
   }
   state.profileId = data.id;
+  // Cloud profile is authoritative after a real login; discard stale local display names.
+  state.username = String(data.display_name || data.username || state.username || "Oyuncu");
+  localStorage.setItem(CFG_KEY, JSON.stringify({
+    username: state.username, gmail: state.gmailEmail, url: document.getElementById("cfg-url")?.value || DEFAULT_SUPABASE_URL,
+    key: document.getElementById("cfg-key")?.value || DEFAULT_SUPABASE_KEY, authMethod: state.authMethod
+  }));
   state.money = Number(data.balance);
   state.xp = Number(data.xp);
   state.level = Number(data.level);
@@ -2102,7 +2108,7 @@ function updateTopBar() {
   syncShowcaseSlots();
   refreshWealthLeaderboard(false);
   const onEl = document.getElementById("ui-online");
-  const authPrefix = state.connected ? "AnonAuth" : (state.authMethod === "gmail" ? "Gmail" : "Yerel");
+  const authPrefix = state.authMethod === "gmail" ? "Gmail" : (state.connected ? "Supabase" : "Yerel");
   onEl.textContent = `${authPrefix}: ${state.username}`;
   onEl.classList.toggle("connected", state.connected || state.authMethod === "gmail");
   document.getElementById("ui-lvl").textContent = `Lv.${state.level} (${state.xp}/${state.level * 100} XP)`;
