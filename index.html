@@ -2244,7 +2244,7 @@ function calculatePassiveIncome() {
 }
 
 function cityGalleryPrice(multiplier) { return Math.round(CITY_GALLERY_BASE * multiplier / 1000) * 1000; }
-function cityGalleryIncome(price, multiplier) { return Math.round(price * (0.018 + Math.min(.012, multiplier / 250)); }
+function cityGalleryIncome(price, multiplier) { return Math.round(price * (0.018 + Math.min(.012, multiplier / 250))); }
 async function buyCityGallery(city) {
   const entry = TURKEY_CITIES.find(x => x[0] === city);
   if (!entry || state.cityGalleries[city]) return;
