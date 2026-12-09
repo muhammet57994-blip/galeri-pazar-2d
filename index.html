@@ -702,6 +702,7 @@ const state = {
     id: null, owned: false, name: "Merkez Galeri", isShared: false, partner: null,
     mySharePercent: 100, partnerSharePercent: 0, slots: 3, slotUpgrades: 0
   },
+  passiveIncome: { gallery: 0, parking: 0, sponsor: 0, total: 0, lastDay: 0 },
   showcaseSlots: {},
   sharedGalleries: [],
   activeRental: null,
@@ -2204,16 +2205,24 @@ function saveLocalProgress() {
     money: state.money, xp: state.xp, level: state.level, taxDebt: state.taxDebt,
     inventory: state.inventory, gallery: state.gallery, showcaseSlots: state.showcaseSlots,
     missions: state.missions, decorations: state.decorations, achievements: state.achievements,
-    stats: state.stats, friends: state.friends
+    stats: state.stats, friends: state.friends, passiveIncome: state.passiveIncome
   }));
 }
 
 function loadLocalProgress() {
   const saved = safeJsonParse(localStorage.getItem("gallery_pazar_progress_v2"), null);
   if (!saved) return;
-  ["money","xp","level","taxDebt","inventory","gallery","showcaseSlots","missions","decorations","achievements","stats","friends"].forEach(k => {
+  ["money","xp","level","taxDebt","inventory","gallery","showcaseSlots","missions","decorations","achievements","stats","friends","passiveIncome"].forEach(k => {
     if (saved[k] !== undefined) state[k] = saved[k];
   });
+}
+
+function calculatePassiveIncome() {
+  if (!state.gallery.owned) return { gallery: 0, parking: 0, sponsor: 0, total: 0 };
+  const gallery = 1800 + state.gallery.slotUpgrades * 450;
+  const parking = state.gallery.slots * 180;
+  const sponsor = state.decorations.filter(d => d.owned).reduce((sum, d) => sum + 120, 0);
+  return { gallery, parking, sponsor, total: gallery + parking + sponsor };
 }
 
 function advanceMission(id, amount = 1) {
@@ -2438,6 +2447,14 @@ function renderTab() {
         ${!g.owned ? `<button onclick="openSoloGallery()">Tapu Al (15.000 ₺)</button>` : ""}
       </div>`;
     box.appendChild(gCard);
+
+    if (g.owned) {
+      const income = calculatePassiveIncome();
+      const incomeCard = document.createElement("div");
+      incomeCard.className = "card";
+      incomeCard.innerHTML = `<div class="card-info"><div class="card-title">🔁 Otomatik Günlük Gelir</div><div class="card-sub">Galeri satın alındıktan sonra her gün otomatik tahsil edilir.</div><div class="inline-controls"><span class="pill money">Toplam: +${formatMoney(income.total)}/gün</span><span class="tag">Ziyaretçi +${formatMoney(income.gallery)} • Otopark +${formatMoney(income.parking)} • Sponsor +${formatMoney(income.sponsor)}</span></div></div><div class="pill money">Son: ${state.passiveIncome.lastDay ? `Gün ${state.passiveIncome.lastDay}` : "Henüz yok"}</div>`;
+      box.appendChild(incomeCard);
+    }
 
     const addCard = document.createElement("div");
     addCard.className = "card";
@@ -3058,6 +3075,16 @@ async function nextDay(autoTriggered = false) {
         state.activeRental = null;
       }
     }
+  }
+
+  // One-time gallery purchase creates a daily operating income stream.
+  const passive = calculatePassiveIncome();
+  if (passive.total > 0) {
+    state.passiveIncome = { ...passive, lastDay: state.day };
+    state.money += passive.total;
+    state.stats.income = (state.stats.income || 0) + passive.total;
+    recordActivity(`Gün ${state.day}: Galeri geliri +${formatMoney(passive.total)} (ziyaretçi, otopark, sponsor).`);
+    spawnPopup(`+${formatMoney(passive.total)} Pasif Gelir`, "#4ade80");
   }
 
   const shareFactor = state.gallery.mySharePercent / 100;
