@@ -3282,14 +3282,13 @@ function drawGalleryScene(timeMs) {
 
   const showroomBg = ctx.createLinearGradient(0, 0, 0, h);
   showroomBg.addColorStop(0, "#08111f"); showroomBg.addColorStop(0.55, "#101d31"); showroomBg.addColorStop(1, "#050914");
-  ctx.fillStyle = showroomBg;
-  ctx.fillRect(0, 0, w, h);
+  ctx.clearRect(0, 0, w, h);
 
   const wallH = h * 0.52;
   const wallGrad = ctx.createLinearGradient(0, 36, 0, 36 + wallH);
-  wallGrad.addColorStop(0, "#213a57");
-  wallGrad.addColorStop(.42, "#12243a");
-  wallGrad.addColorStop(1, "#0a1322");
+  wallGrad.addColorStop(0, "rgba(33,58,87,.78)");
+  wallGrad.addColorStop(.42, "rgba(18,36,58,.72)");
+  wallGrad.addColorStop(1, "rgba(10,19,34,.66)");
   ctx.fillStyle = wallGrad;
   ctx.fillRect(14, 36, w - 28, wallH);
 
@@ -3312,8 +3311,8 @@ function drawGalleryScene(timeMs) {
 
   const floorY = 36 + wallH;
   const floorGrad = ctx.createLinearGradient(0, floorY, 0, h - 10);
-  floorGrad.addColorStop(0, "#223146");
-  floorGrad.addColorStop(1, "#141d2b");
+  floorGrad.addColorStop(0, "rgba(34,49,70,.70)");
+  floorGrad.addColorStop(1, "rgba(20,29,43,.62)");
   ctx.fillStyle = floorGrad;
   ctx.fillRect(14, floorY, w - 28, h - floorY - 10);
 
