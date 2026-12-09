@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Galeri & Pazar 2D Online (v2.0 Gerçek Oyuncular)</title>
+<title>Nova Motors — Galeri & Pazar Online</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -267,6 +267,39 @@
   }
   #onboarding-tip span { color: #cbd5e1; flex: 1 1 220px; }
   #onboarding-tip.hidden { display: none; }
+
+  /* v2.5 visual overhaul: modern neon dealership dashboard */
+  :root { --cyan:#22d3ee; --violet:#8b5cf6; --ink:#070b13; --panel:rgba(15,23,42,.86); }
+  body { background:
+    radial-gradient(900px 500px at 8% -12%, rgba(34,211,238,.20), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(139,92,246,.22), transparent 58%),
+    linear-gradient(135deg,#070b13 0%,#0b1220 48%,#111827 100%); }
+  body:before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.22;
+    background-image:linear-gradient(rgba(148,163,184,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.08) 1px,transparent 1px);
+    background-size:42px 42px; mask-image:linear-gradient(to bottom,black,transparent 75%); }
+  #top-bar { min-height:64px; padding:8px 16px; background:rgba(5,10,20,.80); border-bottom:1px solid rgba(34,211,238,.28); box-shadow:0 10px 35px rgba(0,0,0,.28); }
+  #top-bar:before { content:"NOVA MOTORS  /  DEALER OS"; color:var(--cyan); font-size:10px; font-weight:900; letter-spacing:2px; margin-right:8px; text-shadow:0 0 14px rgba(34,211,238,.8); }
+  .pill { background:rgba(15,23,42,.82); border-color:rgba(148,163,184,.25); padding:6px 11px; box-shadow:0 0 18px rgba(34,211,238,.05), inset 0 1px rgba(255,255,255,.08); }
+  #gallery-pane { background:radial-gradient(circle at 50% 12%,rgba(34,211,238,.12),transparent 45%),linear-gradient(160deg,#0b1220,#070b13); border-right-color:rgba(34,211,238,.22); }
+  #gallery-pane:after { content:"SHOWROOM 01"; position:absolute; right:18px; bottom:16px; color:rgba(148,163,184,.28); font-size:10px; letter-spacing:4px; font-weight:900; pointer-events:none; }
+  #gameCanvas { filter:drop-shadow(0 0 18px rgba(34,211,238,.08)); }
+  #right-pane { background:rgba(7,12,22,.78); backdrop-filter:blur(14px); }
+  #tabs { background:rgba(7,12,22,.92); border-bottom-color:rgba(34,211,238,.18); padding:4px 6px 0; gap:4px; }
+  .tab-btn { border-radius:9px 9px 0 0; padding:12px 6px; font-weight:800; letter-spacing:.2px; }
+  .tab-btn.active { color:#e0fbff; background:linear-gradient(180deg,rgba(34,211,238,.20),rgba(34,211,238,.03)); border-bottom-color:var(--cyan); box-shadow:0 -4px 18px rgba(34,211,238,.12); }
+  #tab-content { padding:14px; gap:10px; }
+  .section-header-bar,.filter-bar { background:linear-gradient(135deg,rgba(15,23,42,.94),rgba(20,30,50,.72)); border-color:rgba(34,211,238,.22); box-shadow:0 8px 26px rgba(0,0,0,.22); }
+  .card { background:linear-gradient(135deg,rgba(22,34,55,.94),rgba(12,19,34,.92)); border-color:rgba(148,163,184,.20); border-radius:14px; padding:12px 14px; box-shadow:0 8px 24px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.05); transition:transform .18s,border-color .18s,box-shadow .18s; }
+  .card:hover { transform:translateY(-2px); border-color:rgba(34,211,238,.55); box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 20px rgba(34,211,238,.10); }
+  .card-title { font-size:14px; letter-spacing:.15px; }
+  .card-sub { color:#a9b8cc; }
+  button { border-radius:10px; min-height:34px; box-shadow:0 5px 14px rgba(0,0,0,.26), inset 0 1px rgba(255,255,255,.16); }
+  button:hover { filter:brightness(1.14); box-shadow:0 0 18px rgba(34,211,238,.22),0 5px 14px rgba(0,0,0,.28); }
+  input,select { background:rgba(5,10,20,.82); border-color:rgba(34,211,238,.24); padding:9px 10px; }
+  #chat-bar { height:48px; background:rgba(5,10,20,.92); border-top-color:rgba(34,211,238,.24); }
+  #last-msg { color:#b8c7d9; }
+  .modal-box { background:linear-gradient(145deg,#101b2e,#0b1220); border-color:rgba(34,211,238,.36); border-radius:18px; box-shadow:0 24px 80px rgba(0,0,0,.62),0 0 35px rgba(34,211,238,.12); }
+  @media (max-width:900px) { #top-bar:before { display:none; } }
 </style>
 </head>
 <body>
