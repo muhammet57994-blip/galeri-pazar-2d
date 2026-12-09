@@ -300,6 +300,19 @@
   #last-msg { color:#b8c7d9; }
   .modal-box { background:linear-gradient(145deg,#101b2e,#0b1220); border-color:rgba(34,211,238,.36); border-radius:18px; box-shadow:0 24px 80px rgba(0,0,0,.62),0 0 35px rgba(34,211,238,.12); }
   @media (max-width:900px) { #top-bar:before { display:none; } }
+  .showroom-scene { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+  #gameCanvas { position:relative; z-index:1; }
+  .showroom-backwall { position:absolute; top:7%; left:12%; right:12%; height:25%; border:1px solid rgba(148,163,184,.16); border-radius:18px 18px 45% 45%; background:linear-gradient(180deg,rgba(19,35,55,.72),rgba(8,14,25,.18)); box-shadow:0 0 70px rgba(34,211,238,.10), inset 0 -35px 45px rgba(34,211,238,.06); text-align:center; padding-top:8%; color:rgba(226,252,255,.5); letter-spacing:5px; font-size:clamp(10px,1vw,14px); font-weight:900; }
+  .showroom-backwall b { display:block; margin-top:8px; color:rgba(34,211,238,.6); letter-spacing:3px; font-size:8px; }
+  .showroom-ceiling { position:absolute; top:3%; left:18%; right:18%; display:flex; justify-content:space-around; }
+  .showroom-ceiling i { width:12%; height:4px; border-radius:8px; background:#dffcff; box-shadow:0 0 8px #fff,0 0 22px var(--cyan),0 0 55px var(--cyan); opacity:.75; }
+  .showroom-floor { position:absolute; left:-8%; right:-8%; bottom:-22%; height:65%; transform:perspective(420px) rotateX(58deg); transform-origin:bottom; background:repeating-linear-gradient(90deg,rgba(34,211,238,.12) 0 1px,transparent 1px 92px),repeating-linear-gradient(0deg,rgba(148,163,184,.10) 0 1px,transparent 1px 48px),linear-gradient(180deg,rgba(7,15,27,.2),rgba(4,8,16,.95)); border-top:1px solid rgba(34,211,238,.25); }
+  .showroom-glass { position:absolute; top:28%; bottom:7%; width:18%; border:1px solid rgba(148,163,184,.14); background:linear-gradient(135deg,rgba(34,211,238,.06),transparent 50%,rgba(139,92,246,.08)); transform:skewY(-8deg); }
+  .showroom-glass.left { left:2%; border-left:0; }.showroom-glass.right { right:2%; transform:skewY(8deg); border-right:0; }
+  .showroom-badge { position:absolute; left:18px; bottom:18px; z-index:3; color:#86efac; font-size:9px; font-weight:800; letter-spacing:1px; text-shadow:0 0 12px #22c55e; }
+  .showroom-customer { position:absolute; z-index:2; bottom:24%; font-size:22px; filter:drop-shadow(0 0 10px rgba(34,211,238,.35)); animation:customerFloat 4s ease-in-out infinite; }
+  .showroom-customer small { display:block; color:rgba(226,232,240,.48); font:8px system-ui; text-align:center; }.showroom-customer.c1{left:15%;}.showroom-customer.c2{right:15%;animation-delay:1.4s;}
+  @keyframes customerFloat { 0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)} }
 </style>
 </head>
 <body>
@@ -336,6 +349,15 @@
 
 <div id="main-body">
   <div id="gallery-pane">
+    <div class="showroom-scene" aria-hidden="true">
+      <div class="showroom-ceiling"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="showroom-backwall"><span>GALERİ SHOWROOM</span><b>LIVE INVENTORY</b></div>
+      <div class="showroom-glass left"></div><div class="showroom-glass right"></div>
+      <div class="showroom-floor"></div>
+      <div class="showroom-customer c1">👤<small>ziyaretçi</small></div>
+      <div class="showroom-customer c2">🧑‍💼<small>danışman</small></div>
+      <div class="showroom-badge">● CANLI SHOWROOM</div>
+    </div>
     <div class="canvas-overlay">
       <span class="tag" id="gallery-status-tag">Galeri: Yok</span>
       <span class="tag" id="day-tag">Gün: 1 • 08:00</span>
